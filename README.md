@@ -17,6 +17,8 @@ Open-source voice input for macOS, built on [Handy](https://github.com/cjpais/Ha
 
 Both keys use one draggable panel. Choose Graphite, Paper, Ocean or Plum in **Microphone → Captions**. The theme, position, text size and opacity apply to both modes. Ghostty can queue up to four right Command jobs for sequential processing.
 
+**Multiple displays.** In **Microphone → Captions → Display**, **Follow input** (default) shows captions on the screen containing the text cursor, field or focused window, in that order. When none is available, the pointer screen is used. **Fixed position** pins the panel to the display and spot you drag it to. The two modes remember positions separately. A disconnected pinned screen falls back to the primary display.
+
 ![The four shared caption themes with Chinese sample text](docs/skins.png)
 
 ## A small model for feedback. A second model for the final words.

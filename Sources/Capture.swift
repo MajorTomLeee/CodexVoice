@@ -122,7 +122,57 @@ final class Captions {
   let hint = NSTextField(labelWithString: "")
   let prefs: UserDefaults
   var adjusting = false
-  let positionKey = "voiceCaptionPositionV1"
+  var fixed: Bool { prefs.bool(forKey: "captionFixed") }
+  var positionKey: String { fixed ? "captionFixedPosition" : "voiceCaptionPositionV1" }
+  var lastScreen: NSScreen?
+  private var trackingID = 0
+  private var locating = false
+  private var dragged = false
+  func setFixed(_ value: Bool, fallback: NSScreen?) {
+    guard fixed != value else { return }
+    let previous = prefs.dictionary(forKey: positionKey)
+    prefs.set(value, forKey: "captionFixed")
+    if value && prefs.dictionary(forKey: positionKey) == nil {
+      let screen = lastScreen ?? fallback ?? NSScreen.screens.first!
+      var anchor = previous ?? [:]
+      anchor["screen"] = Double(number(screen))
+      prefs.set(anchor, forKey: positionKey)
+    }
+    refresh()
+  }
+  func displayScreen(_ focused: NSScreen?) -> NSScreen {
+    let screens = NSScreen.screens
+    if fixed, let id = prefs.dictionary(forKey: positionKey)?["screen"] as? Double {
+      return screens.first(where: { Double(number($0)) == id }) ?? screens[0]
+    }
+    return focused ?? screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) })
+      ?? screens[0]
+  }
+  func track(_ pid: pid_t) {
+    guard !fixed, !adjusting, !dragged, !locating, NSScreen.screens.count > 1 else { return }
+    locating = true
+    let frames = NSScreen.screens.map { $0.frame }
+    let generation = trackingID
+    DispatchQueue.global(qos: .userInitiated).async {
+      let i = InputScreen.locate(pid: pid, frames: frames)
+      DispatchQueue.main.async {
+        self.locating = false
+        guard let i = i, self.trackingID == generation, !self.fixed, !self.dragged,
+          !self.adjusting, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid,
+          let screen = NSScreen.screens.first(where: { $0.frame == frames[i] })
+        else { return }
+        self.lastScreen = screen
+        if self.panel.isVisible && self.panel.screen != screen { self.place(screen) }
+      }
+    }
+  }
+  func beginTracking(_ pid: pid_t) {
+    trackingID += 1
+    dragged = false
+    if !fixed { lastScreen = nil }
+    track(pid)
+  }
+
   func number(_ screen: NSScreen) -> Int {
     (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue
       ?? -1
@@ -137,6 +187,8 @@ final class Captions {
       let screen = NSScreen.screens.first(where: { $0.frame.contains(center) }) ?? panel.screen
         ?? NSScreen.main
     else { return }
+    dragged = true
+    lastScreen = screen
     let f = screen.visibleFrame
     let pos = clamped(p, f, w)
     panel.setFrameOrigin(pos)
@@ -147,7 +199,11 @@ final class Captions {
       ], forKey: positionKey)
   }
   func reset() {
-    prefs.removeObject(forKey: positionKey)
+    if fixed, let id = prefs.dictionary(forKey: positionKey)?["screen"] {
+      prefs.set(["screen": id], forKey: positionKey)
+    } else {
+      prefs.removeObject(forKey: positionKey)
+    }
     if panel.isVisible { show(adjust: adjusting) }
   }
   let panel = NSPanel(
@@ -187,9 +243,7 @@ final class Captions {
   }
   func show(adjust: Bool = false) {
     adjusting = adjust
-    let saved = prefs.dictionary(forKey: positionKey) as? [String: Double]
-    let screen = NSScreen.screens.first(where: { Double(number($0)) == saved?["screen"] })
-    let f = (screen ?? NSScreen.main ?? NSScreen.screens[0]).visibleFrame
+    let screen = displayScreen(lastScreen.flatMap { NSScreen.screens.contains($0) ? $0 : nil })
     badge.stringValue =
       adjust
       ? tr("调整字幕位置", "Move captions", "字幕の位置調整")
@@ -206,10 +260,18 @@ final class Captions {
     line.font = .systemFont(ofSize: size, weight: .medium)
     line.maximumNumberOfLines = rows
     skin.apply(panel.contentView!, badge, hint, line, opacity)
+    place(screen)
+    line.stringValue =
+      adjust ? tr("拖到合适的位置", "Drag to reposition", "ドラッグして移動") : tr("正在听…", "Listening…", "聞き取り中…")
+    panel.orderFrontRegardless()
+  }
+  private func place(_ screen: NSScreen) {
+    let saved = prefs.dictionary(forKey: positionKey) as? [String: Double]
+    let f = screen.visibleFrame
     let w = min(630, f.width - 36)
     panel.setFrame(
       NSRect(x: f.midX - w / 2, y: f.minY + 38, width: w, height: height), display: false)
-    if screen != nil, let x = saved?["x"], let y = saved?["y"] {
+    if let x = saved?["x"], let y = saved?["y"] {
       panel.setFrameOrigin(
         clamped(
           NSPoint(
@@ -220,9 +282,6 @@ final class Captions {
     hint.alignment = .right
     hint.frame = NSRect(x: w - 349, y: height - 35, width: 330, height: 24)
     line.frame = NSRect(x: 17, y: 11, width: w - 34, height: height - 50)
-    line.stringValue =
-      adjust ? tr("拖到合适的位置", "Drag to reposition", "ドラッグして移動") : tr("正在听…", "Listening…", "聞き取り中…")
-    panel.orderFrontRegardless()
   }
   func display(_ s: String) {
     var text = String(s.suffix(100))
@@ -235,6 +294,7 @@ final class Captions {
     line.stringValue = (text.count < s.count ? "…" : "") + text
   }
   func hide() {
+    trackingID += 1
     adjusting = false
     panel.orderOut(nil)
     line.stringValue = ""

@@ -3,8 +3,11 @@ import Cocoa
 final class CaptionOptions: NSObject {
   let c: Captions
   let win = NSWindow(
-    contentRect: NSRect(x: 0, y: 0, width: 490, height: 548),
+    contentRect: NSRect(x: 0, y: 0, width: 490, height: 590),
     styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+  let placement = NSSegmentedControl(
+    labels: [tr("跟随输入框", "Follow input", "入力欄に追従"), tr("固定位置", "Fixed position", "位置を固定")],
+    trackingMode: .selectOne, target: nil, action: nil)
   let skins = NSSegmentedControl(
     labels: Skin.allCases.map { $0.name }, trackingMode: .selectOne, target: nil, action: nil)
   let size = NSSlider(value: 22, minValue: 16, maxValue: 32, target: nil, action: nil)
@@ -41,14 +44,14 @@ final class CaptionOptions: NSObject {
       labelWithString: tr(
         "右 ⌥ 输入    ·    右 ⌘ 直发", "Right ⌥ Type  ·  Right ⌘ Send", "右 ⌥ 入力    ·    右 ⌘ 送信"))
     header.font = .systemFont(ofSize: 17, weight: .semibold)
-    add(header, 26, 502, 291, 26)
+    add(header, 26, 544, 291, 26)
     let meta = NSTextField(labelWithString: tr("更改自动保存", "Saved automatically", "自動保存"))
     meta.textColor = .secondaryLabelColor
     meta.alignment = .right
-    add(meta, 314, 502, 150, 22)
+    add(meta, 314, 544, 150, 22)
     sample.wantsLayer = true
     sample.layer?.cornerRadius = 15
-    add(sample, 26, 356, 438, 136)
+    add(sample, 26, 398, 438, 136)
     badge.textColor = .systemMint
     help.textColor = NSColor(white: 0.8, alpha: 1)
     help.alignment = .right
@@ -57,25 +60,29 @@ final class CaptionOptions: NSObject {
     for v in [badge, help, text] { sample.addSubview(v) }
     badge.frame = NSRect(x: 16, y: 97, width: 148, height: 25)
     help.frame = NSRect(x: 141, y: 97, width: 280, height: 25)
-    label(tr("皮肤", "Theme", "テーマ"), 302)
-    add(skins, 131, 300, 333, 30)
-    label(tr("字幕字号", "Font size", "文字サイズ"), 249)
-    add(size, 132, 249, 253, 24)
-    add(sizeText, 390, 249, 75, 23)
-    label(tr("最多显示", "Max lines", "最大行数"), 207)
-    add(rows, 131, 205, 333, 28)
-    label(tr("背景不透明度", "Opacity", "背景の不透明度"), 163)
-    add(opacity, 132, 163, 253, 24)
-    add(opacityText, 390, 163, 75, 23)
+    label(tr("皮肤", "Theme", "テーマ"), 344)
+    add(skins, 131, 342, 333, 30)
+    label(tr("字幕字号", "Font size", "文字サイズ"), 291)
+    add(size, 132, 291, 253, 24)
+    add(sizeText, 390, 291, 75, 23)
+    label(tr("最多显示", "Max lines", "最大行数"), 249)
+    add(rows, 131, 247, 333, 28)
+    label(tr("背景不透明度", "Opacity", "背景の不透明度"), 205)
+    add(opacity, 132, 205, 253, 24)
+    add(opacityText, 390, 205, 75, 23)
     for t in [sizeText, opacityText] {
       t.alignment = .right
       t.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
     }
-    add(hints, 132, 125, 333, 24)
+    add(hints, 132, 167, 333, 24)
     for v: NSControl in [size, opacity, rows, hints, skins] {
       v.target = self
       v.action = #selector(change)
     }
+    label(tr("显示方式", "Display", "表示方法"), 124)
+    add(placement, 131, 122, 333, 28)
+    placement.target = self
+    placement.action = #selector(changePlacement)
     label(tr("小窗位置", "Position", "表示位置"), 82)
     func button(_ title: String, _ act: Selector, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat)
       -> NSButton
@@ -99,7 +106,11 @@ final class CaptionOptions: NSObject {
     NSApp.activate(ignoringOtherApps: true)
     win.makeKeyAndOrderFront(nil)
   }
+  @objc func changePlacement() {
+    c.setFixed(placement.selectedSegment == 1, fallback: win.screen)
+  }
   func load() {
+    placement.selectedSegment = c.fixed ? 1 : 0
     skins.selectedSegment = c.skin.rawValue
     size.doubleValue = Double(c.size)
     opacity.integerValue = c.opacity

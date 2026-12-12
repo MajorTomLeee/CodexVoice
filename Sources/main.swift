@@ -129,6 +129,7 @@ class Voice: NSObject {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self, weak capture] in
       if let c = capture { self?.preview(c, token) }
     }
+    captions.track(recordingPID)
     guard !previewBusy else { return }
     let data = capture.snapshot(true)
     guard data.count >= 12800 else { return }
@@ -246,7 +247,10 @@ class Voice: NSObject {
         || recordingPID == ProcessInfo.processInfo.processIdentifier
       if !blocked && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized {
         let r = Capture(url: work.appendingPathComponent("clip-" + UUID().uuidString + ".wav"))
-        if r.record() { early = r }
+        if r.record() {
+          early = r
+          captions.beginTracking(recordingPID)
+        }
       }
       return
     }
