@@ -4,9 +4,9 @@ from pathlib import Path
 import tempfile
 
 try:
-    from speech_guard import suspicious, missing_prefix, selected
+    from speech_guard import suspicious, missing_prefix, selected, handy_cli
 except ImportError:
-    from hooks.speech_guard import suspicious, missing_prefix, selected
+    from hooks.speech_guard import suspicious, missing_prefix, selected, handy_cli
 
 
 def call(args, timeout=4, inp=None):
@@ -98,7 +98,7 @@ def transcribe(path):
             d = json.loads(
                 call(
                     [
-                        "/Applications/Handy.app/Contents/MacOS/handy",
+                        handy_cli(),
                         "--transcribe-file",
                         tmp.name,
                         "--model",
@@ -166,7 +166,7 @@ if __name__ == "__main__":
             data = json.loads(
                 call(
                     [
-                        "/Applications/Handy.app/Contents/MacOS/handy",
+                        handy_cli(),
                         "--transcribe-file",
                         sys.argv[2],
                         "--model",

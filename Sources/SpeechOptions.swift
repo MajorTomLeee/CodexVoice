@@ -25,7 +25,8 @@ final class SpeechOptions: NSObject, NSMenuDelegate {
     DispatchQueue.global().async {
       let p = Process()
       let pipe = Pipe()
-      p.executableURL = URL(fileURLWithPath: "/Applications/Handy.app/Contents/MacOS/handy")
+      let helper = work.appendingPathComponent("VoiceASR.app/Contents/MacOS/handy")
+      p.executableURL = FileManager.default.isExecutableFile(atPath:helper.path) ? helper : URL(fileURLWithPath: "/Applications/Handy.app/Contents/MacOS/handy")
       p.arguments = ["--list-models", "--json"]
       p.standardOutput = pipe
       p.standardError = FileHandle.nullDevice

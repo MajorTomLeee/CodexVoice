@@ -62,3 +62,17 @@ def selected(role, default):
     except OSError:
         pass
     return default
+
+
+def handy_cli():
+    from pathlib import Path
+
+    helper = (
+        Path.home()
+        / "Library/Application Support/CodexVoice/VoiceASR.app/Contents/MacOS/handy"
+    )
+    return (
+        str(helper)
+        if helper.is_file()
+        else "/Applications/Handy.app/Contents/MacOS/handy"
+    )

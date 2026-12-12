@@ -97,6 +97,7 @@ class Voice: NSObject {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   var rec: Capture?
   let captions = Captions()
+  let clientOptions = ClientOptions()
   let speechOptions = SpeechOptions()
   var previewBusy = false
   var initialDraft = ""
@@ -158,6 +159,7 @@ class Voice: NSObject {
     settings.target = self
     menu.addItem(settings)
     speechOptions.attach(menu)
+    clientOptions.attach(menu)
     menu.addItem(.separator())
     for (t, a) in [
       (tr("调整字幕位置…", "Move captions…", "字幕の位置調整…"), #selector(arrange)),
@@ -356,7 +358,9 @@ class Voice: NSObject {
     rec = r
     // Keep the previous result available until a new transcript is ready.
     captions.show()
-    if !foreground() {
+    if !foreground()
+      && !ClientOptions.enabled(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "")
+    {
       captions.hint.stringValue = tr(
         "松手输入 · Esc 取消", "Release to type · Esc to cancel", "離して入力 · Esc で取消")
     }
@@ -416,7 +420,12 @@ class Voice: NSObject {
           return
         }
         if !isGhost {
-          if field?.insert(text) == true {
+          if let field = field, field.insert(text) {
+            field.submitIfVerified(text) { sent in
+              if sent && token == self.seq {
+                self.set("已提交", tr("已发送回车", "Return sent", "Return 送信済み"))
+              }
+            }
             self.set("就绪", tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
           } else {
             self.set(

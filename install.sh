@@ -21,6 +21,7 @@ if ! command -v codex >/dev/null; then
 fi
 "$handy/Contents/MacOS/handy" --help | grep -- '--transcribe-file' >/dev/null || { echo "Handy CLI missing. Use v0.10.3."; exit 1; }
 bash scripts/build.sh
+bash scripts/prepare-helper.sh
 mkdir -p "$root/models" "$HOME/Applications"
 while read -r model revision digest; do
   name="$model-Q8_0.gguf"

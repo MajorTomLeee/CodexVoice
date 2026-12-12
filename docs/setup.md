@@ -27,9 +27,13 @@ In Handy, download compatible ASR weights. Then open the CodexVoice microphone â
 
 Right Option rolls a short preview, compares the beginning of available draft text with the full transcript and can retry on suspicious repetition or missing words. Detection is approximate. Short taps start capture but are discarded. A Mac or headset that takes time to open its microphone can still miss speech.
 
+## Dock helper
+
+The installer verifies the installed Handy signature and makes a separate local copy at ~/Library/Application Support/CodexVoice/VoiceASR.app. It sets a distinct identifier and LSUIElement and signs this helper locally so short preview jobs stay out of the Dock. The original Handy app is unchanged. The helper is not in this repository. After updating Handy, rerun bash scripts/prepare-helper.sh. Remove VoiceASR.app on uninstall.
+
 ## Privacy
 
-Outside Ghostty, right Option uses macOS Accessibility to identify the original focused text element. It tries direct insertion or temporarily uses the pasteboard for a targeted paste. The previous clipboard is restored if unchanged. Clipboard managers may retain copied text. Switching fields or an unavailable Accessibility API can require Copy last transcript. No Return is sent in these apps. Avoid passwords, approval dialogs and untrusted panes.
+Outside Ghostty, right Option uses macOS Accessibility to identify the original focused text element. It tries direct insertion or temporarily uses the pasteboard for a targeted paste. The previous clipboard is restored if unchanged. Clipboard managers may retain copied text. Switching fields or an unavailable Accessibility API can require Copy last transcript. Per-app Return is off by default. Only the verified foreground text area path can request it. Opaque Lark window paste cannot submit. Avoid passwords, approval dialogs and untrusted panes.
 
 - CodexVoice polls modifier state and a key-down count for hotkey conflicts. It records on right Option in Ghostty. Temporary WAV files in its local app support directory are removed after processing. A crash may leave clips until next launch. The last result is held in memory. Local status files contain status or timing.
 - To check the target, it reads Ghostty titles, foreground process information and the start of candidate local Codex session JSONL files to compare their initial user messages. This is a heuristic. Only use auto-send in trusted, idle panes. It cannot tell if there is existing unsent text or a pending approval without a recognized title.

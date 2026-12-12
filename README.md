@@ -31,7 +31,13 @@ A fast draft tells you whether the mic caught “change the login page”. After
 
 - **Desktop & web** — Try Codex, ChatGPT, Claude or a browser chat composer. Right ⌘ works wherever Handy can paste. Right ⌥ offers a large draggable caption window and attempts text-only insertion in accessible foreground fields.
 - **Editors & terminals** — Use the same dictation in Cursor, VS Code, Claude Code, Terminal or iTerm2. Stay in the original input. Custom controls vary, and some require right ⌘ or copying the result. These are target workflows, not a certification of every app.
-- **Background send** — Currently limited to matching Codex CLI sessions in Ghostty. No automatic Return in other clients. The app cannot inspect existing drafts or reliably identify every dialog.
+- **Background send** — Currently limited to matching Codex CLI sessions in Ghostty. Other clients default to text only. Optional foreground Return is described below. The app cannot inspect existing drafts or reliably identify every dialog.
+
+### Client compatibility
+
+Right Option uses macOS Accessibility. Keep the destination in front. In **Feishu / Lark**, if the editor is hidden from Accessibility, the app can target a stable window for paste. Click the intended input first, then leave it untouched until text appears. A window match cannot prove which chat or field is selected, so this fallback never presses Return. A clipboard icon means you can copy the transcript manually.
+
+**Send Return in apps** is off by default. For ChatGPT, Claude, Codex Desktop, Lark or WeChat you can enable it per app. It requires a readable empty text area and a match of the inserted text before requesting Return. Custom editors may support paste only. Return follows the app's own settings. Enable this only where you intend to submit, since it can also activate another action.
 
 ## Made for spoken instructions
 
@@ -47,7 +53,7 @@ Paste this into Codex CLI, Claude Code, Cursor or another coding assistant on yo
 
 > Install https://github.com/MajorTomLeee/CodexVoice on this Mac. Read AGENTS.md and docs/setup.md, inspect install.sh, check compatibility and preserve my existing Handy configuration. Build locally and run the tests. Explain any permissions I must grant. Do not send a real prompt as a test.
 
-These tools can **help install** the project. Automatic delivery currently targets **Codex CLI in Ghostty only**. For other editors use right Command.
+These tools can **help install** the project. Background delivery currently targets **Codex CLI in Ghostty only**. For other editors use right Command.
 
 ## Install yourself
 
