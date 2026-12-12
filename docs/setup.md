@@ -29,7 +29,7 @@ Right Option rolls a short preview, compares the beginning of available draft te
 
 ## Dock helper
 
-The installer verifies the installed Handy signature and makes a separate local copy at ~/Library/Application Support/CodexVoice/VoiceASR.app. It sets a distinct identifier and LSUIElement and signs this helper locally so short preview jobs stay out of the Dock. The original Handy app is unchanged. The helper is not in this repository. After updating Handy, rerun bash scripts/prepare-helper.sh. Remove VoiceASR.app on uninstall.
+The installer verifies the installed Handy signature and makes a separate local copy at ~/Library/Application Support/CodexVoice/VoiceASR.app. It sets a distinct identifier and LSBackgroundOnly and signs this helper locally so short preview jobs stay out of the Dock. The original Handy app is unchanged. The helper is not in this repository. After updating Handy, rerun bash scripts/prepare-helper.sh. Remove VoiceASR.app on uninstall.
 
 ## Privacy
 

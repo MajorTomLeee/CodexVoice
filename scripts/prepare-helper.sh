@@ -10,7 +10,7 @@ codesign --verify --strict "$source_app"
 ditto "$source_app" "$helper"
 info="$helper/Contents/Info.plist"
 plutil -replace CFBundleIdentifier -string io.github.majortomleee.CodexVoice.ASR "$info"
-plutil -replace LSUIElement -bool YES "$info"
+plutil -replace LSBackgroundOnly -bool YES "$info"
 codesign --force --sign - "$helper"
 codesign --verify --strict "$helper"
 "$helper/Contents/MacOS/handy" --help | grep -- --transcribe-file >/dev/null
