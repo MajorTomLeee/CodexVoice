@@ -29,7 +29,9 @@ Right Option rolls a short preview, compares the beginning of available draft te
 
 ## Dock helper
 
-The installer verifies the installed Handy signature and makes a separate local copy at ~/Library/Application Support/CodexVoice/VoiceASR.app. It sets a distinct identifier and LSBackgroundOnly and signs this helper locally so short preview jobs stay out of the Dock. The original Handy app is unchanged. The helper is not in this repository. After updating Handy, rerun bash scripts/prepare-helper.sh. Remove VoiceASR.app on uninstall.
+The installer verifies the installed Handy signature and makes a separate local copy at ~/Library/Application Support/CodexVoice/VoiceASR.app. It sets a distinct identifier and LSBackgroundOnly and signs this helper locally for CLI jobs. The original Handy app is unchanged. The helper is not in this repository. After updating Handy, rerun bash scripts/prepare-helper.sh. Remove VoiceASR.app on uninstall.
+
+Right Option keeps two local workers alive after first use, one for captions and one for the final pass. This trades idle memory for faster repeat requests. The workers use Handy 0.10.3’s internal `--transcribe-worker` pipe protocol. Other Handy versions may change it. Quit CodexVoice to release the models. The separate VoiceASR copy remains for model listing and CLI hooks.
 
 ## Privacy
 

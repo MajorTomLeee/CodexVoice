@@ -75,7 +75,7 @@ def session(title):
     return found[0] if len(found) == 1 else ""
 
 
-def transcribe(path):
+def transcribe(path, engine=None, draft=""):
     with wave.open(path, "rb") as f:
         if f.getframerate() != 16000 or f.getnchannels() != 1 or f.getsampwidth() != 2:
             raise ValueError()
@@ -91,6 +91,8 @@ def transcribe(path):
     )
 
     def decode(pad):
+        if engine is not None:
+            return engine.run(model, bytes(32 * pad) + raw + bytes(3200))
         with tempfile.NamedTemporaryFile(suffix=".wav") as tmp:
             with wave.open(tmp.name, "wb") as dst:
                 dst.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
@@ -115,7 +117,8 @@ def transcribe(path):
                 raise ValueError()
             return d["text"].strip()
 
-    draft = sys.stdin.read() if not sys.stdin.isatty() else ""
+    if engine is None and not sys.stdin.isatty():
+        draft = sys.stdin.read()
     words = []
     try:
         words = json.loads(
@@ -154,9 +157,46 @@ def transcribe(path):
     return s
 
 
+def serve():
+    import signal
+    from engine import Engine
+
+    def timeout(*unused):
+        raise TimeoutError()
+
+    signal.signal(signal.SIGALRM, timeout)
+    engine = Engine()
+    try:
+        for line in sys.stdin:
+            text = ""
+            try:
+                op, path, draft = json.loads(line)
+                signal.alarm(50)
+                if op == "preview":
+                    model = selected(
+                        "preview",
+                        "handy-computer/SenseVoiceSmall-gguf/SenseVoiceSmall-Q8_0.gguf",
+                    )
+                    with wave.open(path, "rb") as f:
+                        text = engine.run(model, f.readframes(f.getnframes()))
+                elif op == "audio":
+                    text = transcribe(path, engine, draft)
+            except Exception as e:
+                if isinstance(e, (OSError, RuntimeError, KeyError, TimeoutError)):
+                    engine.close()
+            finally:
+                signal.alarm(0)
+            print(json.dumps(text), flush=True)
+            text = path = draft = line = None
+    finally:
+        engine.close()
+
+
 if __name__ == "__main__":
     try:
-        if sys.argv[1] == "session":
+        if sys.argv[1] == "serve":
+            serve()
+        elif sys.argv[1] == "session":
             print(session(sys.stdin.read()))
         elif sys.argv[1] == "preview":
             model = selected(

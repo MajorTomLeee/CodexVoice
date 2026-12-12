@@ -121,7 +121,7 @@ class Voice: NSObject {
       let text: String
       do {
         try Capture.save(data, url)
-        text = worker(["preview", url.path])
+        text = previewEngine.request("preview", url.path)
       } catch { text = "" }
       try? fm.removeItem(at: url)
       DispatchQueue.main.async {
@@ -151,6 +151,7 @@ class Voice: NSObject {
         && UUID(uuidString: String(f.deletingPathExtension().lastPathComponent.dropFirst(5))) != nil
       { try? fm.removeItem(at: f) }
     }
+    permissions()
     let menu = NSMenu()
     menu.addItem(status)
     let settings = NSMenuItem(
@@ -298,7 +299,31 @@ class Voice: NSObject {
     cancel()
     app.terminate(nil)
   }
+  func permissions() {
+    let info = "AX=\(AXIsProcessTrusted()) post=\(CGPreflightPostEventAccess())"
+    try? info.write(
+      to: work.appendingPathComponent("input-status"), atomically: true, encoding: .utf8)
+  }
+  func feedback(_ message: String) {
+    let token = seq
+    captions.show()
+    captions.badge.stringValue = "CodexVoice"
+    captions.hint.isHidden = true
+    captions.display(message)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+      if token == self.seq && !self.captions.adjusting { self.captions.hide() }
+    }
+  }
   @objc func check() {
+    permissions()
+    if !AXIsProcessTrusted() {
+      _ = AXIsProcessTrustedWithOptions(
+        [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
+      set(
+        "权限", tr("请允许 CodexVoice 使用辅助功能", "Allow Accessibility for CodexVoice", "アクセシビリティを許可してください")
+      )
+      return
+    }
     AVCaptureDevice.requestAccess(for: .audio) { ok in
       DispatchQueue.main.async {
         if !ok {
@@ -406,7 +431,7 @@ class Voice: NSObject {
           "対象を記録。メニューから取消可能"))
     DispatchQueue.global().async {
       let first = isGhost ? session(name) : ""
-      let text = worker(["audio", url.path], draft)
+      let text = finalEngine.request("audio", url.path, draft)
       try? fm.removeItem(at: url)
       DispatchQueue.main.async {
         defer {
@@ -416,23 +441,29 @@ class Voice: NSObject {
         guard token == self.seq else { return }
         self.pending = text
         guard !text.isEmpty else {
+          if !isGhost { self.feedback(tr("未识别出文字", "No speech recognized", "音声認識できません")) }
           self.set("未发", tr("未识别出可发送的文字", "No usable speech. Nothing sent.", "音声を認識できません。未送信"))
           return
         }
         if !isGhost {
+          self.permissions()
           if let field = field, field.insert(text) {
             field.submitIfVerified(text) { sent in
               if sent && token == self.seq {
                 self.set("已提交", tr("已发送回车", "Return sent", "Return 送信済み"))
               }
             }
-            self.set("就绪", tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
-          } else {
+            let msg = tr("已请求粘贴，请核对输入框", "Paste requested. Check the field.", "貼り付けを確認してください")
+            if field.opaque { self.feedback(msg) }
             self.set(
-              "待复制",
-              tr(
-                "请确认辅助功能和原输入框，菜单可复制", "Check Accessibility and field. Copy from menu.",
-                "権限と入力欄を確認。コピー可能"))
+              "就绪", field.opaque ? msg : tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
+          } else {
+            let msg =
+              !AXIsProcessTrusted()
+              ? tr("麦克风菜单 → 检查权限", "Mic menu → Check permissions", "マイク → 権限を確認")
+              : field?.failure ?? tr("未找到输入框，菜单可复制", "No field. Copy from menu.", "入力欄なし。メニューでコピー")
+            self.set("待复制", msg)
+            self.feedback(msg)
           }
           return
         }
@@ -489,6 +520,7 @@ class Voice: NSObject {
     }
   }
 }
+signal(SIGPIPE, SIG_IGN)
 umask(0o077)
 try fm.createDirectory(at: work, withIntermediateDirectories: true)
 let voice = Voice()

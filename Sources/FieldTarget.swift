@@ -115,6 +115,28 @@ final class FieldTarget {
     return pid == now.pid && CFEqual(field, now.field) && CFEqual(window, now.window)
       && title == now.title && (after || range == now.range) && (after || stamp == now.stamp)
   }
+  private func pasteItem() -> AXUIElement? {
+    guard let bar = Self.element(AXUIElementCreateApplication(pid), kAXMenuBarAttribute) else {
+      return nil
+    }
+    func children(_ e: AXUIElement) -> [AXUIElement] {
+      Self.attribute(e, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    }
+    for top in children(bar) {
+      guard let menu = children(top).first else { continue }
+      for item in children(menu)
+      where
+        (Self.attribute(item, "AXMenuItemCmdChar") as? String)?.uppercased() == "V"
+        && Self.attribute(item, "AXMenuItemCmdModifiers") as? Int == 0
+        && Self.attribute(item, kAXEnabledAttribute) as? Bool == true
+      {
+        return item
+      }
+    }
+    return nil
+  }
+  private(set) var failure = tr(
+    "输入位置已变化，菜单可复制", "Target changed. Copy from menu.", "入力先が変更されました。メニューでコピー")
   func insert(_ text: String) -> Bool {
     guard matches() else { return false }
     var canSet: DarwinBoolean = false
@@ -131,6 +153,7 @@ final class FieldTarget {
       let down = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: true),
       let up = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: false)
     else { return false }
+    failure = tr("剪贴板忙，菜单可复制", "Clipboard busy. Copy from menu.", "クリップボード使用中。メニューでコピー")
     let board = NSPasteboard.general
     let before = board.changeCount
     let old = board.pasteboardItems ?? []
@@ -148,17 +171,40 @@ final class FieldTarget {
     board.clearContents()
     let ok = board.setString(text, forType: .string)
     let change = board.changeCount
-    let deliver = ok && matches() && board.changeCount == change
+    let lark = appID == "com.electron.lark"
+    let item = lark && ok ? pasteItem() : nil
+    failure = tr(
+      "输入位置或按键已变化，菜单可复制", "Target or keys changed. Copy from menu.", "入力先またはキー変更。メニューでコピー")
+    let deliver =
+      ok && matches() && board.changeCount == change
+      && NSEvent.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty
+    defer {
+      DispatchQueue.main.asyncAfter(deadline: .now() + (lark ? 1.2 : 0.6)) {
+        if board.changeCount == change {
+          board.clearContents()
+          if !saved.isEmpty { board.writeObjects(saved) }
+        }
+      }
+    }
     if deliver {
       down.flags = .maskCommand
       up.flags = .maskCommand
-      down.postToPid(pid)
-      up.postToPid(pid)
-    }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-      if board.changeCount == change {
-        board.clearContents()
-        if !saved.isEmpty { board.writeObjects(saved) }
+      if let item = item {
+        // A timeout can mean that paste already happened. Never retry blindly.
+        failure = tr("粘贴未确认，请检查输入框", "Check whether paste worked", "貼り付けを確認してください")
+        return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+      }
+      if lark {
+        guard CGPreflightPostEventAccess() else {
+          failure = tr(
+            "请允许 CodexVoice 使用辅助功能", "Allow Accessibility for CodexVoice", "アクセシビリティを許可してください")
+          return false
+        }
+        down.post(tap: .cghidEventTap)
+        up.post(tap: .cghidEventTap)
+      } else {
+        down.postToPid(pid)
+        up.postToPid(pid)
       }
     }
     return deliver
