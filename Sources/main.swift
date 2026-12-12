@@ -138,6 +138,7 @@ class Voice: NSObject {
   var keys: UInt32 = 0
   var cancelKey: EventHotKeyRef?
   var seq = 0
+  var startStamp = [UInt32]()
   let status = NSMenuItem(
     title: tr(
       "右 ⌘ 听写 · 右 ⌥ 输入或提交 Codex", "Right ⌘ dictation · Right ⌥ input / Codex send",
@@ -211,6 +212,7 @@ class Voice: NSObject {
     let chord = flags & 0x0096_203f != 0
     if !held {
       held = true
+      startStamp = FieldTarget.inputStamp()
       began = now
       keys = count
       recordingPID = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
@@ -325,8 +327,12 @@ class Voice: NSObject {
         "权限", tr("请允许 CodexVoice 使用辅助功能", "Allow Accessibility for CodexVoice", "アクセシビリティを許可してください")
       )
       let deadline = Date().addingTimeInterval(180)
-      permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
-        guard let self = self, Date() < deadline else { timer.invalidate(); return }
+      permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) {
+        [weak self] timer in
+        guard let self = self, Date() < deadline else {
+          timer.invalidate()
+          return
+        }
         guard AXIsProcessTrusted() else { return }
         timer.invalidate()
         self.permissions()
@@ -461,15 +467,24 @@ class Voice: NSObject {
         if !isGhost {
           self.permissions()
           if let field = field, field.insert(text) {
-            field.submitIfVerified(text) { sent in
-              if sent && token == self.seq {
+            self.set("就绪", tr("已请求输入", "Input requested", "入力を要求しました"))
+            field.submitIfAllowed(
+              text,
+              active: {
+                token == self.seq && !self.held && (!field.opaque || self.startStamp == field.stamp)
+              }
+            ) { sent in
+              guard token == self.seq && !self.held else { return }
+              if sent {
                 self.set("已提交", tr("已发送回车", "Return sent", "Return 送信済み"))
+              } else {
+                let msg = tr("已请求粘贴，未回车", "Paste requested. No Return.", "貼り付けのみ・未送信")
+                if field.opaque { self.feedback(msg) }
+                self.set(
+                  "就绪",
+                  field.opaque ? msg : tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
               }
             }
-            let msg = tr("已请求粘贴，请核对输入框", "Paste requested. Check the field.", "貼り付けを確認してください")
-            if field.opaque { self.feedback(msg) }
-            self.set(
-              "就绪", field.opaque ? msg : tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
           } else {
             let msg =
               !AXIsProcessTrusted()

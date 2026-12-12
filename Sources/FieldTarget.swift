@@ -7,8 +7,12 @@ final class ClientOptions: NSObject {
     "com.electron.lark": "飞书 / Lark", "com.openai.chat": "ChatGPT", "com.openai.codex": "Codex",
     "com.anthropic.claudefordesktop": "Claude", "com.tencent.xinWeChat": "微信 / WeChat",
   ]
+  static let lark = "com.electron.lark"
+  static func key(_ id: String) -> String {
+    id == lark ? "submit.larkAfterPaste" : "submit." + id
+  }
   static func enabled(_ id: String) -> Bool {
-    bundles[id] != nil && UserDefaults.standard.bool(forKey: "submit." + id)
+    bundles[id] != nil && UserDefaults.standard.bool(forKey: Self.key(id))
   }
   func attach(_ parent: NSMenu) {
     let root = parent.addItem(
@@ -38,11 +42,17 @@ final class ClientOptions: NSObject {
           "仅在空白聊天输入框中使用。请保持对话不变。无法确认完整内容时只粘贴，回车也可能触发应用中的其他操作。",
           "Use an empty chat box. Stay in that conversation. Return may activate other actions. Unverified text is only pasted.",
           "空の入力欄でのみ使用してください。内容を確認できない場合は貼り付けのみです。")
+      if id == Self.lark {
+        alert.informativeText = tr(
+          "仅在飞书空白聊天框使用。飞书可能只提供窗口信息，无法核对收件人和内容。粘贴命令成功后会按回车，已有草稿也可能发出。请保持聊天不变。",
+          "Use an empty Lark chat. If only the window is accessible, Return follows a successful Paste command without verifying the recipient or text. Existing drafts could be sent. Stay in the same chat.",
+          "空のチャットで使用してください。宛先や内容を確認できなくても貼り付け操作後に Return を押すため、既存の下書きも送信される可能性があります。")
+      }
       alert.addButton(withTitle: tr("取消", "Cancel", "取消"))
       alert.addButton(withTitle: tr("启用", "Enable", "有効化"))
       guard alert.runModal() == .alertSecondButtonReturn else { return }
     }
-    UserDefaults.standard.set(on, forKey: "submit." + id)
+    UserDefaults.standard.set(on, forKey: Self.key(id))
     item.state = on ? .on : .off
   }
 }
@@ -51,6 +61,8 @@ final class FieldTarget {
   let appID: String
   let opaque: Bool
   let wantsReturn: Bool
+  private var pasteChange: Int?
+  private var menuPaste = false
   static func inputStamp() -> [UInt32] {
     [CGEventType.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel].map {
       CGEventSource.counterForEventType(.combinedSessionState, eventType: $0)
@@ -102,8 +114,9 @@ final class FieldTarget {
     else { return nil }
     appID = identifier
     wantsReturn =
-      ClientOptions.enabled(identifier) && role == "AXTextArea"
-      && (Self.attribute(e, kAXValueAttribute) as? String) == ""
+      ClientOptions.enabled(identifier)
+      && ((isLark && role == "AXWindow")
+        || (role == "AXTextArea" && (Self.attribute(e, kAXValueAttribute) as? String) == ""))
     pid = app.processIdentifier
     field = e
     window = w
@@ -192,7 +205,9 @@ final class FieldTarget {
       if let item = item {
         // A timeout can mean that paste already happened. Never retry blindly.
         failure = tr("粘贴未确认，请检查输入框", "Check whether paste worked", "貼り付けを確認してください")
-        return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+        menuPaste = AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+        if menuPaste { pasteChange = change }
+        return menuPaste
       }
       if lark {
         guard CGPreflightPostEventAccess() else {
@@ -210,16 +225,28 @@ final class FieldTarget {
     return deliver
   }
 
-  func submitIfVerified(_ text: String, completion: @escaping (Bool) -> Void) {
+  func submitIfAllowed(
+    _ text: String, active: @escaping () -> Bool, completion: @escaping (Bool) -> Void
+  ) {
     guard wantsReturn else {
       completion(false)
       return
     }
     let after = Self.inputStamp()
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
-      guard self.matches(true), ClientOptions.enabled(self.appID),
+    if opaque && (!menuPaste || after != stamp) {
+      completion(false)
+      return
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + (opaque ? 0.55 : 0.32)) {
+      guard active(), self.matches(true), ClientOptions.enabled(self.appID),
+        CGPreflightPostEventAccess(),
+        NSEvent.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
         Self.inputStamp() == after,
-        (Self.attribute(self.field, kAXValueAttribute) as? String) == text,
+        self.opaque
+          ? (self.appID == ClientOptions.lark
+            && self.pasteChange == NSPasteboard.general.changeCount
+            && NSPasteboard.general.string(forType: .string) == text)
+          : (Self.attribute(self.field, kAXValueAttribute) as? String) == text,
         let down = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: true),
         let up = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: false)
       else {

@@ -37,9 +37,9 @@ A fast draft tells you whether the mic caught “change the login page”. After
 
 Right Option reuses one background process per model role, keeping the models in memory until quit. If Feishu receives no text, choose **Check permissions** in the mic menu and allow **CodexVoice** under Privacy & Security → Accessibility. CodexVoice tries the app’s Paste menu, then ⌘V if the menu is unavailable. Check the field before retrying.
 
-Right Option uses macOS Accessibility. Keep the destination in front. In **Feishu / Lark**, if the editor is hidden from Accessibility, the app can target a stable window for paste. Click the intended input first, then leave it untouched until text appears. A window match cannot prove which chat or field is selected, so this fallback never presses Return. A clipboard icon means you can copy the transcript manually.
+Right Option uses macOS Accessibility. Keep the destination in front. In **Feishu / Lark**, if the editor is hidden from Accessibility, the app can target a stable window for paste. Click the intended input first, then leave it untouched until text appears. A window match cannot prove which chat or field is selected, so Return is off by default. If you enable **Send Return in apps → Lark**, a successful Paste menu action can trigger Return in the same foreground window without checking the recipient or contents. Existing drafts may also be sent. Use an empty chat box and keep the keyboard and mouse idle. A clipboard icon means you can copy the transcript manually.
 
-**Send Return in apps** is off by default. For ChatGPT, Claude, Codex Desktop, Lark or WeChat you can enable it per app. It requires a readable empty text area and a match of the inserted text before requesting Return. Custom editors may support paste only. Return follows the app's own settings. Enable this only where you intend to submit, since it can also activate another action.
+**Send Return in apps** is off by default. For ChatGPT, Claude, Codex Desktop, Lark or WeChat you can enable it per app. Outside the Lark window fallback, it requires a readable empty text area and a match of the inserted text before requesting Return. Custom editors may support paste only. Return follows the app's own settings. Enable this only where you intend to submit, since it can also activate another action.
 
 ## Made for spoken instructions
 
