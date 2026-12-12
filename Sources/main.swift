@@ -314,7 +314,9 @@ class Voice: NSObject {
       if token == self.seq && !self.captions.adjusting { self.captions.hide() }
     }
   }
+  private var permissionTimer: Timer?
   @objc func check() {
+    permissionTimer?.invalidate()
     permissions()
     if !AXIsProcessTrusted() {
       _ = AXIsProcessTrustedWithOptions(
@@ -322,8 +324,19 @@ class Voice: NSObject {
       set(
         "权限", tr("请允许 CodexVoice 使用辅助功能", "Allow Accessibility for CodexVoice", "アクセシビリティを許可してください")
       )
+      let deadline = Date().addingTimeInterval(180)
+      permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] timer in
+        guard let self = self, Date() < deadline else { timer.invalidate(); return }
+        guard AXIsProcessTrusted() else { return }
+        timer.invalidate()
+        self.permissions()
+        if !self.busy && self.rec == nil { self.checkAudio() }
+      }
       return
     }
+    checkAudio()
+  }
+  private func checkAudio() {
     AVCaptureDevice.requestAccess(for: .audio) { ok in
       DispatchQueue.main.async {
         if !ok {
@@ -343,7 +356,7 @@ class Voice: NSObject {
           return
         }
         self.set(
-          "就绪", tr("权限就绪，请回到 Codex 再按住 右 ⌥", "Ready. Hold right ⌥ in Codex.", "Codex で右 ⌥ を長押し"))
+          "就绪", tr("权限就绪，按住右 ⌥ 说话", "Ready. Hold right ⌥ in Codex.", "Codex で右 ⌥ を長押し"))
       }
     }
   }
@@ -369,7 +382,7 @@ class Voice: NSObject {
   func start() {
     guard !busy, rec == nil else { return }
     guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
-      check()
+      checkAudio()
       return
     }
     guard let r = early else {

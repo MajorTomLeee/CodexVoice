@@ -33,6 +33,12 @@ The installer verifies the installed Handy signature and makes a separate local 
 
 Right Option keeps two local workers alive after first use, one for captions and one for the final pass. This trades idle memory for faster repeat requests. The workers use Handy 0.10.3’s internal `--transcribe-worker` pipe protocol. Other Handy versions may change it. Quit CodexVoice to release the models. The separate VoiceASR copy remains for model listing and CLI hooks.
 
+## Accessibility after a rebuild
+
+The default local build uses an ad hoc signature. macOS can keep a checked entry for a previous build while refusing the new executable. If that happens, remove just CodexVoice from Accessibility with the minus button. Add the installed `~/Applications/CodexVoice.app` again and enable it. Choose **Check permissions** from the mic menu. CodexVoice watches for approval for up to three minutes. Recheck after that window.
+
+For local development, set `CODEXVOICE_SIGN_IDENTITY` to the hash of your own Apple Development identity before running `bash install.sh` or `bash scripts/build.sh`. Keep the same signing identity and bundle identifier across updates. `CODEXVOICE_BUNDLE_ID` is an optional override for an existing custom install. A change of signing identity can require fresh consent. Leave both unset for a standard install without a developer certificate.
+
 ## Privacy
 
 Outside Ghostty, right Option uses macOS Accessibility to identify the original focused text element. It tries direct insertion or temporarily uses the pasteboard for a targeted paste. The previous clipboard is restored if unchanged. Clipboard managers may retain copied text. Switching fields or an unavailable Accessibility API can require Copy last transcript. Per-app Return is off by default. Only the verified foreground text area path can request it. Opaque Lark window paste cannot submit. Avoid passwords, approval dialogs and untrusted panes.
