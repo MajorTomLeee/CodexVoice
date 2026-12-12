@@ -104,6 +104,8 @@ final class DragSurface: NSView {
   override func mouseUp(with e: NSEvent) { done?() }
 }
 final class Captions {
+  var skin: Skin { Skin(rawValue: prefs.integer(forKey: "captionSkin")) ?? .graphite }
+  var sending = false
   var size: CGFloat { CGFloat(min(32, max(16, prefs.object(forKey: "captionSize") as? Int ?? 22))) }
   var rows: Int { min(4, max(1, prefs.object(forKey: "captionRows") as? Int ?? 2)) }
   var opacity: Int { min(100, max(55, prefs.object(forKey: "captionOpacity") as? Int ?? 94)) }
@@ -189,18 +191,21 @@ final class Captions {
     let screen = NSScreen.screens.first(where: { Double(number($0)) == saved?["screen"] })
     let f = (screen ?? NSScreen.main ?? NSScreen.screens[0]).visibleFrame
     badge.stringValue =
-      adjust ? tr("调整字幕位置", "Move captions", "字幕の位置調整") : tr("●  实时预览", "●  Live draft", "●  プレビュー")
+      adjust
+      ? tr("调整字幕位置", "Move captions", "字幕の位置調整")
+      : (sending ? tr("⌘   直发", "⌘   Send", "⌘   送信") : tr("⌥   输入", "⌥   Dictate", "⌥   入力"))
     hint.stringValue =
       adjust
       ? tr("松开鼠标保存", "Release to save", "離して保存")
-      : tr("松手发送    ·    Esc 取消", "Release to send · Esc to cancel", "離して送信 · Esc で取消")
+      : (sending
+        ? tr("松手发送 · Esc 取消", "Release to send · Esc to cancel", "離して送信 · Esc で取消")
+        : tr("松手输入 · Esc 取消", "Release to type · Esc to cancel", "離して入力 · Esc で取消"))
     badge.font = .systemFont(ofSize: headerSize, weight: .semibold)
     hint.font = .systemFont(ofSize: headerSize)
     hint.isHidden = !adjust && !hints
     line.font = .systemFont(ofSize: size, weight: .medium)
     line.maximumNumberOfLines = rows
-    panel.contentView?.layer?.backgroundColor =
-      NSColor(white: 0.08, alpha: CGFloat(opacity) / 100).cgColor
+    skin.apply(panel.contentView!, badge, hint, line, opacity)
     let w = min(630, f.width - 36)
     panel.setFrame(
       NSRect(x: f.midX - w / 2, y: f.minY + 38, width: w, height: height), display: false)

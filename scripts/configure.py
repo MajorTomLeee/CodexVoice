@@ -9,7 +9,10 @@ def configure(path):
     s = data["settings"]
     if s.get("settings_schema_version") != 3:
         raise ValueError("Unsupported Handy settings schema. Use Handy 0.10.3.")
-    s["bindings"]["transcribe"]["current_binding"] = "CmdRight"
+    binding = s["bindings"]["transcribe"]
+    if binding.get("current_binding", "") in ("CmdRight", "AltRight", "OptionRight"):
+        binding["current_binding"] = ""
+    binding.setdefault("current_binding", "")
     s.update(
         shortcut_activation="push_to_talk",
         keyboard_implementation="handy_keys",

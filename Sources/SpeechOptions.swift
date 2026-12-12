@@ -59,7 +59,7 @@ final class SpeechOptions: NSObject, NSMenuDelegate {
         ?? defaults[role]!
       let label =
         role == "preview"
-        ? tr("右 ⌥ 字幕", "Right ⌥ captions", "右 ⌥ 字幕")
+        ? tr("实时字幕", "Live captions", "ライブ字幕")
         : tr("终稿复核 · 两种模式", "Final pass · both modes", "最終認識 · 両モード")
       let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
       let child = NSMenu()

@@ -62,6 +62,5 @@ install -m 700 hooks/transcription hooks/cleanup.pl "$root/hooks/"
 if [[ ! -e "$root/hooks/words.tsv" ]]; then cp hooks/words.tsv "$root/hooks/"; fi
 if [[ -e "$dest" ]]; then mv "$dest" "$backup/previous.bundle"; fi
 ditto .build/CodexVoice.app "$dest"
-open "$handy"
 open "$dest"
-echo 'Open the microphone menu → Check permissions. Test right Command first.'
+echo 'Open the microphone menu → Check permissions. Test right Option first.'

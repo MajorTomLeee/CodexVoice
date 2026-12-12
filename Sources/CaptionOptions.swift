@@ -3,8 +3,10 @@ import Cocoa
 final class CaptionOptions: NSObject {
   let c: Captions
   let win = NSWindow(
-    contentRect: NSRect(x: 0, y: 0, width: 490, height: 488),
+    contentRect: NSRect(x: 0, y: 0, width: 490, height: 548),
     styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+  let skins = NSSegmentedControl(
+    labels: Skin.allCases.map { $0.name }, trackingMode: .selectOne, target: nil, action: nil)
   let size = NSSlider(value: 22, minValue: 16, maxValue: 32, target: nil, action: nil)
   let opacity = NSSlider(value: 94, minValue: 55, maxValue: 100, target: nil, action: nil)
   let rows = NSSegmentedControl(
@@ -13,7 +15,7 @@ final class CaptionOptions: NSObject {
       tr("4 行", "4 lines", "4 行"),
     ], trackingMode: .selectOne, target: nil, action: nil)
   let hints = NSButton(
-    checkboxWithTitle: tr("显示松手发送与取消提示", "Show send and cancel hints", "送信と取消のヒントを表示"), target: nil,
+    checkboxWithTitle: tr("显示松手操作和取消提示", "Show send and cancel hints", "送信と取消のヒントを表示"), target: nil,
     action: nil)
   let sizeText = NSTextField(labelWithString: "")
   let opacityText = NSTextField(labelWithString: "")
@@ -35,16 +37,18 @@ final class CaptionOptions: NSObject {
       view.addSubview(v)
     }
     func label(_ t: String, _ y: CGFloat) { add(NSTextField(labelWithString: t), 26, y, 96, 22) }
-    let header = NSTextField(labelWithString: tr("右 ⌥ 自动发送", "Right ⌥ · Auto-send", "右 ⌥ で自動送信"))
+    let header = NSTextField(
+      labelWithString: tr(
+        "右 ⌥ 输入    ·    右 ⌘ 直发", "Right ⌥ Type  ·  Right ⌘ Send", "右 ⌥ 入力    ·    右 ⌘ 送信"))
     header.font = .systemFont(ofSize: 17, weight: .semibold)
-    add(header, 26, 442, 220, 26)
+    add(header, 26, 502, 291, 26)
     let meta = NSTextField(labelWithString: tr("更改自动保存", "Saved automatically", "自動保存"))
     meta.textColor = .secondaryLabelColor
     meta.alignment = .right
-    add(meta, 302, 442, 162, 22)
+    add(meta, 314, 502, 150, 22)
     sample.wantsLayer = true
     sample.layer?.cornerRadius = 15
-    add(sample, 26, 296, 438, 136)
+    add(sample, 26, 356, 438, 136)
     badge.textColor = .systemMint
     help.textColor = NSColor(white: 0.8, alpha: 1)
     help.alignment = .right
@@ -53,6 +57,8 @@ final class CaptionOptions: NSObject {
     for v in [badge, help, text] { sample.addSubview(v) }
     badge.frame = NSRect(x: 16, y: 97, width: 148, height: 25)
     help.frame = NSRect(x: 141, y: 97, width: 280, height: 25)
+    label(tr("皮肤", "Theme", "テーマ"), 302)
+    add(skins, 131, 300, 333, 30)
     label(tr("字幕字号", "Font size", "文字サイズ"), 249)
     add(size, 132, 249, 253, 24)
     add(sizeText, 390, 249, 75, 23)
@@ -66,7 +72,7 @@ final class CaptionOptions: NSObject {
       t.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
     }
     add(hints, 132, 125, 333, 24)
-    for v: NSControl in [size, opacity, rows, hints] {
+    for v: NSControl in [size, opacity, rows, hints, skins] {
       v.target = self
       v.action = #selector(change)
     }
@@ -94,6 +100,7 @@ final class CaptionOptions: NSObject {
     win.makeKeyAndOrderFront(nil)
   }
   func load() {
+    skins.selectedSegment = c.skin.rawValue
     size.doubleValue = Double(c.size)
     opacity.integerValue = c.opacity
     rows.selectedSegment = c.rows - 1
@@ -103,7 +110,9 @@ final class CaptionOptions: NSObject {
   func draw() {
     sizeText.stringValue = "\(Int(c.size)) pt"
     opacityText.stringValue = "\(c.opacity)%"
-    sample.layer?.backgroundColor = NSColor(white: 0.08, alpha: CGFloat(c.opacity) / 100).cgColor
+    c.skin.apply(sample, badge, help, text, c.opacity)
+    badge.stringValue = tr("⌥   输入", "⌥   Dictate", "⌥   入力")
+    help.stringValue = tr("松手输入 · Esc 取消", "Release to type · Esc to cancel", "離して入力 · Esc で取消")
     badge.font = .systemFont(ofSize: c.headerSize, weight: .semibold)
     help.font = .systemFont(ofSize: min(15, c.headerSize))
     help.isHidden = !c.hints
@@ -113,9 +122,11 @@ final class CaptionOptions: NSObject {
     text.stringValue =
       c.rows == 1
       ? tr("这里显示实时字幕。", "Live captions", "ここに字幕を表示")
-      : tr("这里显示实时字幕。\n松手后自动发送。", "Live captions\nRelease to send.", "ここに字幕を表示\n離すと送信します。")
+      : tr(
+        "这里显示实时字幕。\n两种模式共用这个小窗。", "Live captions\nOne panel for both keys.", "ここに字幕を表示\n両モードで共通です。")
   }
   @objc func change() {
+    c.prefs.set(skins.selectedSegment, forKey: "captionSkin")
     c.prefs.set(Int(size.doubleValue.rounded()), forKey: "captionSize")
     c.prefs.set(Int(opacity.doubleValue.rounded()), forKey: "captionOpacity")
     c.prefs.set(rows.selectedSegment + 1, forKey: "captionRows")
@@ -136,7 +147,7 @@ final class CaptionOptions: NSObject {
     win.close()
   }
   @objc func reset() {
-    for k in ["captionSize", "captionOpacity", "captionRows", "captionHint"] {
+    for k in ["captionSkin", "captionSize", "captionOpacity", "captionRows", "captionHint"] {
       c.prefs.removeObject(forKey: k)
     }
     load()

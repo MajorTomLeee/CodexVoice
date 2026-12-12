@@ -10,10 +10,14 @@ Open-source voice input for macOS, built on [Handy](https://github.com/cjpais/Ha
 
 | Hold one key | What happens when you let go |
 | --- | --- |
-| **Right ⌘ · Type** | Handy pastes into the focused input. Review the text, edit it and press Return yourself. Keep focus there until the text arrives. |
-| **Right ⌥ · Send to Codex** | In a matched Ghostty Codex session, capture the pane on release and submit there after transcription. Switch to another task immediately. Elsewhere, try foreground text insertion only. |
+| **Right ⌥ · Type** | CodexVoice inserts text without Return. Keep the original input focused, review and send manually. |
+| **Right ⌘ · Send to Codex** | In a matched Ghostty Codex session, capture the pane on release and submit there after transcription. Other clients default to foreground insertion. |
 
-**Example** — Dictate a layout fix in pane A, release right Option, and review the diff in pane B. The prompt is addressed to A. If the original session can't be verified, check the microphone menu for **Copy last transcript**. Use right Command for sensitive instructions and review any draft before sending.
+**Example** — Dictate a layout fix in pane A, release right Command, and review the diff in pane B. The prompt is addressed to A. If the original session can't be verified, check the microphone menu for **Copy last transcript**. Use right Option for sensitive instructions and review any draft before sending.
+
+Both keys use one draggable panel. Choose Graphite, Paper, Ocean or Plum in **Microphone → Captions**. The theme, position, text size and opacity apply to both modes. Ghostty can queue up to four right Command jobs for sequential processing.
+
+![The four shared caption themes with Chinese sample text](docs/skins.png)
 
 ## A small model for feedback. A second model for the final words.
 
@@ -21,7 +25,7 @@ A fast draft tells you whether the mic caught “change the login page”. After
 
 | Stage | Recommended defaults | Change it |
 | --- | --- | --- |
-| Live captions | SenseVoice Small (~241 MiB) for right ⌥, refreshed over the last 12 seconds. Native Nemotron streaming for right ⌘. | Microphone → **Models & fillers** → Right ⌥ captions. For right ⌘, use Handy. |
+| Live captions | SenseVoice Small (~241 MiB) refreshes the last 12 seconds for both keys. | Microphone → **Models & fillers** → Live captions. |
 | Final transcription | Qwen3-ASR 0.6B (~811 MiB) on the full recording. Try 1.7B for another accuracy/latency trade-off. | **Final pass** applies to both keys. |
 | Your wording | Optional Chinese filler and repeat removal, spoken restarts and editable spelling rules. | Toggle cleanup, or begin with “保留原文” to keep model output for that recording. |
 
@@ -29,15 +33,15 @@ A fast draft tells you whether the mic caught “change the login page”. After
 
 ## Where it works
 
-- **Desktop & web** — Try Codex, ChatGPT, Claude or a browser chat composer. Right ⌘ works wherever Handy can paste. Right ⌥ offers a large draggable caption window and attempts text-only insertion in accessible foreground fields.
-- **Editors & terminals** — Use the same dictation in Cursor, VS Code, Claude Code, Terminal or iTerm2. Stay in the original input. Custom controls vary, and some require right ⌘ or copying the result. These are target workflows, not a certification of every app.
+- **Desktop & web** — Try right Option in an accessible foreground text field. Keep the same field focused until insertion finishes.
+- **Editors & terminals** — Use the same dictation in Cursor, VS Code, Claude Code, Terminal or iTerm2. Stay in the original input. Custom controls vary, and some require copying the result. These are target workflows, not a certification of every app.
 - **Background send** — Currently limited to matching Codex CLI sessions in Ghostty. Other clients default to text only. Optional foreground Return is described below. The app cannot inspect existing drafts or reliably identify every dialog.
 
 ### Client compatibility
 
-Right Option reuses one background process per model role, keeping the models in memory until quit. If Feishu receives no text, choose **Check permissions** in the mic menu and allow **CodexVoice** under Privacy & Security → Accessibility. CodexVoice tries the app’s Paste menu, then ⌘V if the menu is unavailable. Check the field before retrying.
+Both keys share one background process per model role, keeping the models in memory until quit. If Feishu receives no text, choose **Check permissions** in the mic menu and allow **CodexVoice** under Privacy & Security → Accessibility. CodexVoice tries the app’s Paste menu, then ⌘V if the menu is unavailable. Check the field before retrying.
 
-Right Option uses macOS Accessibility. Keep the destination in front. In **Feishu / Lark**, if the editor is hidden from Accessibility, the app can target a stable window for paste. Click the intended input first, then leave it untouched until text appears. A window match cannot prove which chat or field is selected, so Return is off by default. If you enable **Send Return in apps → Lark**, a successful Paste menu action can trigger Return in the same foreground window without checking the recipient or contents. Existing drafts may also be sent. Use an empty chat box and keep the keyboard and mouse idle. A clipboard icon means you can copy the transcript manually.
+Both keys use macOS Accessibility. Keep the destination in front. In **Feishu / Lark**, if the editor is hidden from Accessibility, the app can target a stable window for paste. Click the intended input first, then leave it untouched until text appears. A window match cannot prove which chat or field is selected, so Return is off by default. For right Command only, if you enable **Send Return in apps → Lark**, a successful Paste menu action can trigger Return in the same foreground window without checking the recipient or contents. Existing drafts may also be sent. Use an empty chat box and keep the keyboard and mouse idle. A clipboard icon means you can copy the transcript manually.
 
 **Send Return in apps** is off by default. For ChatGPT, Claude, Codex Desktop, Lark or WeChat you can enable it per app. Outside the Lark window fallback, it requires a readable empty text area and a match of the inserted text before requesting Return. Custom editors may support paste only. Return follows the app's own settings. Enable this only where you intend to submit, since it can also activate another action.
 
@@ -45,8 +49,8 @@ Right Option uses macOS Accessibility. Keep the destination in front. In **Feish
 
 - **Correct yourself out loud.** “改首页，这句重来，改登录页” becomes “改登录页” when the restart phrase is recognized. Chinese editing commands depend on punctuation. The interface follows macOS in English, Simplified Chinese or Japanese.
 - **Keep or clean up your speech.** Keep hesitations for quotes, or clean common Chinese fillers and repeated words. Fix recurring names in a local tab-separated dictionary.
-- **Read at a glance.** Drag the right ⌥ panel, choose 16–32 pt text, 1–4 lines and background opacity.
-- **Catch suspicious results.** Right ⌥ retries a likely missing opening or vocabulary loop with different silence padding. Persistent suspect results are withheld. These checks are heuristic.
+- **Read at a glance.** Drag the shared panel, choose 16–32 pt text, 1–4 lines and background opacity.
+- **Catch suspicious results.** CodexVoice retries a likely missing opening or vocabulary loop with different silence padding. Persistent suspect results are withheld. These checks are heuristic.
 - **Local speech recognition.** No transcription API key. Text submitted to a coding assistant still goes to its configured service. [How audio, clipboard and session data are handled](docs/setup.md#privacy).
 
 ## Install with a coding assistant
@@ -55,7 +59,7 @@ Paste this into Codex CLI, Claude Code, Cursor or another coding assistant on yo
 
 > Install https://github.com/MajorTomLeee/CodexVoice on this Mac. Read AGENTS.md and docs/setup.md, inspect install.sh, check compatibility and preserve my existing Handy configuration. Build locally and run the tests. Explain any permissions I must grant. Do not send a real prompt as a test.
 
-These tools can **help install** the project. Background delivery currently targets **Codex CLI in Ghostty only**. For other editors use right Command.
+These tools can **help install** the project. Background delivery currently targets **Codex CLI in Ghostty only**. For other editors use right Option.
 
 ## Install yourself
 
@@ -69,9 +73,9 @@ bash install.sh
 
 Complete Handy onboarding if prompted and quit Handy when the installer asks. Open the microphone menu → **Check permissions**. Grant both apps microphone and Accessibility access. Allow CodexVoice to use the microphone and control Ghostty. Install and sign in to Codex CLI separately.
 
-**First test** — Open an empty text document and hold right Command. For right Option, use an established, idle Codex conversation with an empty composer. Wait for its title to reflect the first prompt. Hold the key until the mic appears, dictate a harmless greeting, then release. Esc cancels recording.
+**First test** — Open an empty text document and hold right Option. For right Command, use an established, idle Codex conversation with an empty composer. Wait for its title to reflect the first prompt. Hold the key until the mic appears, dictate a harmless greeting, then release. Esc cancels recording.
 
-**Auto-send can submit existing drafts.** Matching uses the pane ID, title and local process/session metadata. It cannot inspect the current composer or prove which dialog is visible. If the title signals Action Required, the app attempts text-only input in the same foreground pane. Ambiguous matches fall back to **Copy last transcript**. Use right Command for sensitive tasks, approvals and destructive actions.
+**Auto-send can submit existing drafts.** Matching uses the pane ID, title and local process/session metadata. It cannot inspect the current composer or prove which dialog is visible. If the title signals Action Required, the app attempts text-only input in the same foreground pane. Ambiguous matches fall back to **Copy last transcript**. Use right Option for sensitive tasks, approvals and destructive actions.
 
 ## Development
 

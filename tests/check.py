@@ -35,7 +35,7 @@ class Checks(unittest.TestCase):
                     {
                         "settings": dict(
                             settings_schema_version=3,
-                            bindings={"transcribe": {}},
+                            bindings={"transcribe": {"current_binding": "CmdRight"}},
                             custom_words=["Example"],
                             theme="light",
                         )
@@ -50,7 +50,7 @@ class Checks(unittest.TestCase):
             self.assertIn("Example", s["custom_words"])
             self.assertFalse(s["auto_submit"])
             self.assertEqual(s["theme"], "light")
-            self.assertEqual(s["bindings"]["transcribe"]["current_binding"], "CmdRight")
+            self.assertEqual(s["bindings"]["transcribe"]["current_binding"], "")
 
     def test_session(self):
         with tempfile.TemporaryDirectory() as d:

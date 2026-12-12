@@ -35,7 +35,7 @@ final class ClientOptions: NSObject {
     if on {
       let alert = NSAlert()
       alert.messageText = tr(
-        "在此应用中，右 ⌥ 松手后按回车？", "Press Return after right ⌥ in this app?", "右 ⌥ で Return を送信しますか？")
+        "在此应用中，右 ⌘ 松手后按回车？", "Press Return after right ⌘ in this app?", "右 ⌘ で Return を送信しますか？")
       alert.informativeText =
         item.title + " — "
         + tr(

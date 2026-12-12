@@ -36,3 +36,36 @@ for prefix in ["[ ! ]", "[ . ]"] {
   precondition(baseTitle(prefix + " Action Required | Example | demo") == "Example | demo")
 }
 precondition(baseTitle("Example | demo") == "Example | demo")
+for skin in Skin.allCases {
+  ui.skins.selectedSegment = skin.rawValue
+  ui.change()
+  precondition(Captions(defaults).skin == skin)
+  for send in [false, true] {
+    c.sending = send
+    c.show()
+    precondition(c.badge.stringValue.contains(send ? "⌘" : "⌥"))
+    precondition(c.line.textColor == ui.text.textColor && c.badge.textColor == ui.badge.textColor)
+    precondition(c.panel.contentView?.layer?.cornerRadius == skin.palette.radius)
+    c.hide()
+  }
+}
+ui.reset()
+precondition(c.skin == .graphite)
+for key in [VoiceKey.dictate, .direct] {
+  let flags: UInt64 = key == .direct ? 0x100010 : 0x80040
+  precondition(VoiceKey.pressed(flags) == key && !key.conflict(flags))
+  for extra: UInt64 in [0x01, 0x04, 0x08, 0x20, 0x2000, 0x800000] {
+    precondition(key.conflict(flags | extra))
+  }
+  for ghost in [false, true] {
+    for opt in [false, true] {
+      precondition(
+        key.maySubmit(ghost: ghost, clientEnabled: opt) == (key == .direct && (ghost || opt)))
+    }
+  }
+}
+precondition(VoiceKey.pressed(0x50) == nil && VoiceKey.pressed(0x08) == nil)
+print("4 styles × 2 modes and modifier checks passed")
+precondition(stablePaneTitle("⠋ Example") == stablePaneTitle("⠼ Example"))
+precondition(stablePaneTitle("Other") != stablePaneTitle("⠼ Example"))
+precondition(stablePaneTitle("[ ! ] Action Required | Example") != "Example")
