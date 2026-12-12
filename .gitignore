@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+*.app/
+*.bundle/
+*.wav
+*.gguf
+*.db*
+*.log
+__pycache__/
+*.pyc
+.env*
+settings_store.json
+last-run.json

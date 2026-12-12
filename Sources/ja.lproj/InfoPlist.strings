@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "右 Option を押している間だけ録音し、Mac 上で文字に変換します。";
+"NSAppleEventsUsageDescription" = "キーを離した時点の Ghostty ペインに音声入力を送信します。";

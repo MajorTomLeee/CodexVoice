@@ -1,0 +1,110 @@
+#!/usr/bin/python3
+"""Handy 0.10.3: live preview in Handy, local Qwen final pass. No audio copies."""
+
+import json, os, re, sqlite3, subprocess, sys, time, wave
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CLI = "/Applications/Handy.app/Contents/MacOS/handy"
+MODEL = "handy-computer/Qwen3-ASR-0.6B-gguf/Qwen3-ASR-0.6B-Q8_0.gguf"
+LIVE = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/"
+
+
+def latest():
+    db = sqlite3.connect(
+        (ROOT / "history.db").as_uri() + "?mode=ro", uri=True, timeout=0.08
+    )
+    try:
+        return db.execute(
+            "SELECT id,timestamp,file_name,transcription_text,post_process_requested FROM transcription_history ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    finally:
+        db.close()
+
+
+def run(cmd, timeout, data=None):
+    return subprocess.run(
+        cmd,
+        input=data,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        timeout=timeout,
+        check=True,
+    ).stdout
+
+
+def review(text, now):
+    if not text.strip() or (HERE / "preview-only").exists():
+        return text, "bypass"
+    settings = json.loads((ROOT / "settings_store.json").read_bytes())["settings"]
+    if not settings["selected_model"].startswith(LIVE):
+        return text, "other-model"
+    row = latest()
+    if not row or row[3] != text or row[4]:
+        return text, "unmatched"
+    _, stamp, name, _, _ = row
+    if not re.fullmatch(r"handy-[0-9]+\.wav", name) or not -1 <= now - stamp <= 5:
+        return text, "stale"
+    path = ROOT / "recordings" / name
+    stat = path.stat()
+    if (
+        path.is_symlink()
+        or abs(stat.st_mtime - stamp) > 3
+        or not -1 <= now - stat.st_mtime <= 5
+        or abs(int(name[6:-4]) - stamp) > 3
+    ):
+        return text, "file-time"
+    with wave.open(str(path), "rb") as f:
+        if (f.getframerate(), f.getnchannels()) != (16000, 1):
+            return text, "format"
+        duration = f.getnframes() / 16000
+    result = json.loads(
+        run(
+            [CLI, "--model", MODEL, "--transcribe-file", str(path), "--json"],
+            min(19, 3 + duration * 0.23),
+        )
+    )
+    out = result["text"].strip()
+    if (
+        result["model"] != MODEL
+        or abs(result["audio_secs"] - duration) > 0.12
+        or not out
+        or "\x00" in out
+    ):
+        return text, "invalid"
+    if latest() != row or path.stat().st_mtime_ns != stat.st_mtime_ns:
+        return text, "changed"
+    if len(out) < 0.35 * len(text.strip()) and len(text) > 18:
+        return text, "short"
+    return out, "qwen"
+
+
+def finish(original, now):
+    start = time.monotonic()
+    fast = re.match(r"^\s*快速模式[\s，,。:：、]*(?=\S)", original)
+    if fast and original[fast.end() :].strip(" ，,。:：、"):
+        text, mode = original[fast.end() :], "fast"
+    else:
+        try:
+            text, mode = review(original, now)
+        except Exception as e:
+            text, mode = original, type(e).__name__
+    try:
+        out = run([str(HERE / "cleanup.pl")], 1, text.encode()).decode()
+        if out.strip():
+            text = out
+    except Exception:
+        pass
+    return text, mode, round(1000 * (time.monotonic() - start))
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    original = sys.stdin.buffer.read().decode()
+    text, mode, ms = finish(original, time.time())
+    try:
+        (HERE / "last-run.json").write_text(json.dumps(dict(mode=mode, ms=ms)))
+    except OSError:
+        pass
+    sys.stdout.buffer.write(text.encode())

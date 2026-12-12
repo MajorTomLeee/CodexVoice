@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "Record while you hold right Option for local transcription.";
+"NSAppleEventsUsageDescription" = "Submit your dictation to the Ghostty pane selected on key release.";

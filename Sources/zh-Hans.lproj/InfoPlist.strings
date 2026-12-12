@@ -1,0 +1,2 @@
+"NSMicrophoneUsageDescription" = "按住右 Option 时录音，在本机转录。";
+"NSAppleEventsUsageDescription" = "向松手时选中的 Ghostty 分屏提交语音转录结果。";

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>io.github.majortomleee.CodexVoice</string>
+<key>CFBundleExecutable</key><string>CodexVoice</string>
+<key>CFBundleName</key><string>CodexVoice</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSUIElement</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>在 Ghostty 按住右 Option 时录音，在这台 Mac 上用千问转录。</string>
+<key>NSAppleEventsUsageDescription</key><string>把你口述的文字提交给松手时选中的 Ghostty 中的 Codex 会话。</string>
+</dict></plist>
