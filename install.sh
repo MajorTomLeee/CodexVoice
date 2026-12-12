@@ -52,10 +52,11 @@ backup=$(mktemp -d "$root/CodexVoice-backup.XXXXXX")
 echo "Backup: $backup"
 cp "$settings" "$backup/"
 mkdir -p "$root/hooks"
-for f in transcription cleanup.pl words.tsv; do
+for f in transcription cleanup.pl speech_guard.py words.tsv; do
   if [[ -f "$root/hooks/$f" ]]; then cp "$root/hooks/$f" "$backup/"; fi
 done
 /usr/bin/python3 scripts/configure.py "$settings"
+install -m 600 hooks/speech_guard.py "$root/hooks/"
 install -m 700 hooks/transcription hooks/cleanup.pl "$root/hooks/"
 if [[ ! -e "$root/hooks/words.tsv" ]]; then cp hooks/words.tsv "$root/hooks/"; fi
 if [[ -e "$dest" ]]; then mv "$dest" "$backup/previous.bundle"; fi

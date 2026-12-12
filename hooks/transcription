@@ -3,12 +3,13 @@
 
 import json, os, re, sqlite3, subprocess, sys, time, wave
 from pathlib import Path
+from speech_guard import suspicious, selected
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CLI = "/Applications/Handy.app/Contents/MacOS/handy"
 MODEL = "handy-computer/Qwen3-ASR-0.6B-gguf/Qwen3-ASR-0.6B-Q8_0.gguf"
-LIVE = "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/"
+MODEL = selected("final", MODEL)
 
 
 def latest():
@@ -38,7 +39,7 @@ def review(text, now):
     if not text.strip() or (HERE / "preview-only").exists():
         return text, "bypass"
     settings = json.loads((ROOT / "settings_store.json").read_bytes())["settings"]
-    if not settings["selected_model"].startswith(LIVE):
+    if settings["selected_model"] == MODEL:
         return text, "other-model"
     row = latest()
     if not row or row[3] != text or row[4]:
@@ -77,7 +78,7 @@ def review(text, now):
         return text, "changed"
     if len(out) < 0.35 * len(text.strip()) and len(text) > 18:
         return text, "short"
-    return out, "qwen"
+    return out, "reviewed"
 
 
 def finish(original, now):
@@ -96,6 +97,11 @@ def finish(original, now):
             text = out
     except Exception:
         pass
+    if suspicious(text):
+        if mode in ("qwen", "reviewed") and not suspicious(original):
+            text, mode = original, "draft-fallback"
+        else:
+            text, mode = "", "repetition-blocked"
     return text, mode, round(1000 * (time.monotonic() - start))
 
 

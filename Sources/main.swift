@@ -97,7 +97,15 @@ class Voice: NSObject {
   let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
   var rec: Capture?
   let captions = Captions()
+  let speechOptions = SpeechOptions()
   var previewBusy = false
+  var initialDraft = ""
+  var recordingPID: pid_t = -1
+  var early: Capture?
+  func endEarly() {
+    early?.stop()
+    early = nil
+  }
   func preview(_ capture: Capture, _ token: Int) {
     guard seq == token, rec === capture else { return }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.75) { [weak self, weak capture] in
@@ -118,6 +126,7 @@ class Voice: NSObject {
       DispatchQueue.main.async {
         self.previewBusy = false
         guard self.seq == token, self.rec === capture, !text.isEmpty else { return }
+        if data.count < 32000 * 11 { self.initialDraft = String(text.prefix(96)) }
         self.captions.display(text)
       }
     }
@@ -129,7 +138,9 @@ class Voice: NSObject {
   var cancelKey: EventHotKeyRef?
   var seq = 0
   let status = NSMenuItem(
-    title: tr("右 ⌘ 输入 · 右 ⌥ 自动发送", "Right ⌘ to type · Right ⌥ to send", "右 ⌘ で入力 · 右 ⌥ で送信"),
+    title: tr(
+      "右 ⌘ 听写 · 右 ⌥ 输入或提交 Codex", "Right ⌘ dictation · Right ⌥ input / Codex send",
+      "右 ⌘ 音声入力 · 右 ⌥ 入力 / Codex 送信"),
     action: nil, keyEquivalent: "")
   override init() {
     super.init()
@@ -146,6 +157,7 @@ class Voice: NSObject {
       keyEquivalent: ",")
     settings.target = self
     menu.addItem(settings)
+    speechOptions.attach(menu)
     menu.addItem(.separator())
     for (t, a) in [
       (tr("调整字幕位置…", "Move captions…", "字幕の位置調整…"), #selector(arrange)),
@@ -177,7 +189,11 @@ class Voice: NSObject {
         if k.id == 2 && GetEventKind(ev) == UInt32(kEventHotKeyPressed) { voice.cancel() }
         return noErr
       }, 2, &types, nil, nil)
-    set("就绪", tr("右 ⌘ 输入 · 右 ⌥ 自动发送", "Right ⌘ to type · Right ⌥ to send", "右 ⌘ で入力 · 右 ⌥ で送信"))
+    set(
+      "就绪",
+      tr(
+        "右 ⌘ 听写 · 右 ⌥ 输入或提交 Codex", "Right ⌘ dictation · Right ⌥ input / Codex send",
+        "右 ⌘ 音声入力 · 右 ⌥ 入力 / Codex 送信"))
     let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in self?.poll() }
     timer.tolerance = 0.004
     RunLoop.main.add(timer, forMode: .common)
@@ -194,15 +210,27 @@ class Voice: NSObject {
       held = true
       began = now
       keys = count
-      blocked = busy || !foreground() || chord
+      recordingPID = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
+      blocked =
+        busy || recordingPID < 0 || chord
+        || recordingPID == ProcessInfo.processInfo.processIdentifier
+      if !blocked && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized {
+        let r = Capture(url: work.appendingPathComponent("clip-" + UUID().uuidString + ".wav"))
+        if r.record() { early = r }
+      }
       return
     }
-    if !blocked && (chord || count != keys || !foreground()) {
+    if !blocked
+      && (chord || count != keys
+        || NSWorkspace.shared.frontmostApplication?.processIdentifier != recordingPID)
+    {
       blocked = true
+      endEarly()
       if rec != nil { cancel() }
     }
     if !down {
       held = false
+      endEarly()
       if !blocked && rec != nil {
         if now - began < 0.40 { cancel() } else { stop() }
       }
@@ -210,7 +238,10 @@ class Voice: NSObject {
     }
     if !blocked && rec == nil && now - began >= 0.14 {
       start()
-      if rec == nil { blocked = true }
+      if rec == nil {
+        endEarly()
+        blocked = true
+      }
     }
   }
   func set(_ label: String, _ info: String) {
@@ -236,7 +267,10 @@ class Voice: NSObject {
       DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
         if token == self.seq && !self.busy {
           self.set(
-            "就绪", tr("右 ⌘ 输入 · 右 ⌥ 自动发送", "Right ⌘ to type · Right ⌥ to send", "右 ⌘ で入力 · 右 ⌥ で送信"))
+            "就绪",
+            tr(
+              "右 ⌘ 听写 · 右 ⌥ 输入或提交 Codex", "Right ⌘ dictation · Right ⌥ input / Codex send",
+              "右 ⌘ 音声入力 · 右 ⌥ 入力 / Codex 送信"))
         }
       }
     }
@@ -307,32 +341,34 @@ class Voice: NSObject {
   }
   func start() {
     guard !busy, rec == nil else { return }
-    guard foreground() else {
-      set("需终端", tr("请在 Ghostty 中使用", "Open Ghostty to dictate", "Ghostty でお使いください"))
-      return
-    }
-    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
-      script("return version") != nil
-    else {
+    guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
       check()
       return
     }
-    let path = work.appendingPathComponent("clip-" + UUID().uuidString + ".wav")
-    let r = Capture(url: path)
-    guard r.record() else {
+    guard let r = early else {
       set("录音失败", tr("请检查麦克风", "Check microphone", "マイクを確認"))
       return
     }
+    early = nil
+    initialDraft = ""
     seq += 1
     let token = seq
     rec = r
     // Keep the previous result available until a new transcript is ready.
     captions.show()
+    if !foreground() {
+      captions.hint.stringValue = tr(
+        "松手输入 · Esc 取消", "Release to type · Esc to cancel", "離して入力 · Esc で取消")
+    }
     preview(r, token)
     RegisterEventHotKey(
       UInt32(kVK_Escape), 0, EventHotKeyID(signature: 0x4356_4f49, id: 2),
       GetApplicationEventTarget(), 0, &cancelKey)
-    set("● 录音", tr("松手自动发送 · Esc 取消", "Release to send · Esc to cancel", "離して送信 · Esc で取消"))
+    set(
+      "● 录音",
+      !foreground()
+        ? tr("松手输入", "Release to insert", "離して入力")
+        : tr("松手自动发送 · Esc 取消", "Release to send · Esc to cancel", "離して送信 · Esc で取消"))
     DispatchQueue.main.asyncAfter(deadline: .now() + 180) {
       if self.seq == token && self.rec != nil { self.cancel() }
     }
@@ -340,9 +376,12 @@ class Voice: NSObject {
   func stop() {
 
     guard let r = rec else { return }
-    let target = current()
-    captions.hide()
     r.stop(true)
+    let isGhost = foreground()
+    let field = isGhost ? nil : FieldTarget()
+    let target = isGhost ? current() : ("", "")
+    let draft = initialDraft
+    captions.hide()
     rec = nil
     let url = r.url
     guard let (id, name) = target else {
@@ -356,12 +395,14 @@ class Voice: NSObject {
     let token = seq
     set(
       "转写…",
-      tr(
-        "已锁定分屏，可以切换窗口 · 菜单可取消", "Pane captured. Switch windows or cancel from the menu.",
-        "対象を記録。メニューから取消可能"))
+      !isGhost
+        ? tr("请停留在原输入框", "Stay in the same field", "入力欄を移動しないでください")
+        : tr(
+          "已锁定分屏，可以切换窗口 · 菜单可取消", "Pane captured. Switch windows or cancel from the menu.",
+          "対象を記録。メニューから取消可能"))
     DispatchQueue.global().async {
-      let first = session(name)
-      let text = worker(["audio", url.path])
+      let first = isGhost ? session(name) : ""
+      let text = worker(["audio", url.path], draft)
       try? fm.removeItem(at: url)
       DispatchQueue.main.async {
         defer {
@@ -373,6 +414,35 @@ class Voice: NSObject {
         guard !text.isEmpty else {
           self.set("未发", tr("未识别出可发送的文字", "No usable speech. Nothing sent.", "音声を認識できません。未送信"))
           return
+        }
+        if !isGhost {
+          if field?.insert(text) == true {
+            self.set("就绪", tr("已尝试输入，未发送", "Input requested, no Return", "入力のみ・未送信"))
+          } else {
+            self.set(
+              "待复制",
+              tr(
+                "请确认辅助功能和原输入框，菜单可复制", "Check Accessibility and field. Copy from menu.",
+                "権限と入力欄を確認。コピー可能"))
+          }
+          return
+        }
+        if first.isEmpty, baseTitle(name) == name, current()?.0 == id, title(id) == name,
+          !name.contains("\\n"), !name.contains("\\r")
+        {
+          let result = script(
+            """
+            if not frontmost then return false
+            set t to focused terminal of selected tab of front window
+            if id of t is not \\(literal(id)) then return false
+            if name of t is not \\(literal(name)) then return false
+            input text \\(literal(text)) to t
+            return true
+            """)
+          if result?.booleanValue == true {
+            self.set("就绪", tr("已输入，未按回车", "Text only. No Return.", "入力のみ・未送信"))
+            return
+          }
         }
         guard !first.isEmpty, let now = title(id), session(now) == first else {
           self.set(

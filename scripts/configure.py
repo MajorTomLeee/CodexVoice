@@ -22,26 +22,6 @@ def configure(path):
     )
     if not s.get("spoken_languages"):
         s["spoken_languages"] = ["zh", "en", "ja"]
-    s["custom_words"] = list(
-        dict.fromkeys(
-            s.get("custom_words", [])
-            + [
-                "Codex",
-                "Ghostty",
-                "Handy",
-                "SenseVoice",
-                "Qwen",
-                "GitHub",
-                "TypeScript",
-                "React",
-                "Next.js",
-                "Tailwind CSS",
-                "Docker",
-                "Claude Code",
-                "GitHub Actions",
-            ]
-        )
-    )
     tmp = path.with_suffix(".codexvoice.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2))
     os.replace(tmp, path)

@@ -9,19 +9,27 @@
 
 ## What changes
 
-The installer builds an ad-hoc signed menu app at ~/Applications/CodexVoice.app. It sets Handy's push-to-talk key to right Command, selects Nemotron streaming, enables the live overlay, turns off automatic Return, built-in filler removal and post-processing, merges technical terms and sets the pre-paste delay to 25 ms. The installed transcription hook runs a local Qwen review when it can verify the WAV belongs to that transcript. A timeout or missing history falls back to Handy's text. Start with 快速模式 to skip that pass. Disabling recording retention can also disable the second pass.
+The installer builds an ad-hoc signed menu app at ~/Applications/CodexVoice.app. It sets Handy's push-to-talk key to right Command, selects Nemotron streaming, enables the live overlay, turns off automatic Return, built-in filler removal and post-processing, leaves existing Handy vocabulary untouched and sets the pre-paste delay to 25 ms. The installed transcription hook runs a local Qwen review when it can verify the WAV belongs to that transcript. A timeout or missing history falls back to Handy's text. Start with 快速模式 to skip that pass. Disabling recording retention can also disable the second pass.
 
 Handy data lives under `~/Library/Application Support/com.pais.handy`. Existing settings and replaced hook files are copied to the printed CodexVoice-backup directory. Custom hooks are replaced, not chained. Existing words.tsv is preserved. Each line is a mistaken spelling, a literal tab, then its replacement. Rules apply after recognition and may change code or punctuation. The voice control phrases are Chinese only. The menu language doesn't force a speech language.
 
 ## Verify
 
 1. Check that right Command fills a blank TextEdit document without sending. If prompted, enable Handy in System Settings → Privacy & Security → Accessibility and Microphone.
-2. Click the CodexVoice menu bar microphone → Check permissions. Check Microphone and Automation → Ghostty. Rebuilding may require granting access again.
+2. Click the CodexVoice menu bar microphone → Check permissions. Check Accessibility, Microphone and Automation → Ghostty. Rebuilding may require granting access again.
 3. Open a named Codex session with an empty input. Use right Option only if sending is intended. Wait for the recording indicator before speaking. The right Option limit is three minutes. Very short taps, other key presses or changing apps before release can cancel. You can switch away after release. The microphone menu can cancel during transcription.
 4. If you see a clipboard icon, use Copy last transcript before the next recording. For a question, focus its free-text field first. If a selection dialog is open, use its normal controls. During Action Required, auto-Return is disabled for recognized title prefixes. A change of prompt can leave text unsubmitted. Inspect the original pane before retrying.
 5. On older versions of Ghostty, check that the scripting dictionary supports terminal IDs, input text and send key. If the mic menu is missing, reopen ~/Applications/CodexVoice.app. The installer does not add login items.
 
+## Pick models and cleanup
+
+In Handy, download compatible ASR weights. Then open the CodexVoice microphone → Models & fillers → Reload Handy models. Pick a right Option caption model and a final model. Names list installed catalog entries. Verify language support and file transcription compatibility. For right Command select the live model in Handy. When Handy already uses the selected final model, its second pass is skipped. A larger model may need more memory and time. The term dictionary works after ASR. If older installations show vocabulary loops, review custom words in Handy.
+
+Right Option rolls a short preview, compares the beginning of available draft text with the full transcript and can retry on suspicious repetition or missing words. Detection is approximate. Short taps start capture but are discarded. A Mac or headset that takes time to open its microphone can still miss speech.
+
 ## Privacy
+
+Outside Ghostty, right Option uses macOS Accessibility to identify the original focused text element. It tries direct insertion or temporarily uses the pasteboard for a targeted paste. The previous clipboard is restored if unchanged. Clipboard managers may retain copied text. Switching fields or an unavailable Accessibility API can require Copy last transcript. No Return is sent in these apps. Avoid passwords, approval dialogs and untrusted panes.
 
 - CodexVoice polls modifier state and a key-down count for hotkey conflicts. It records on right Option in Ghostty. Temporary WAV files in its local app support directory are removed after processing. A crash may leave clips until next launch. The last result is held in memory. Local status files contain status or timing.
 - To check the target, it reads Ghostty titles, foreground process information and the start of candidate local Codex session JSONL files to compare their initial user messages. This is a heuristic. Only use auto-send in trusted, idle panes. It cannot tell if there is existing unsent text or a pending approval without a recognized title.
@@ -29,7 +37,7 @@ Handy data lives under `~/Library/Application Support/com.pais.handy`. Existing 
 
 ## Update or uninstall
 
-Quit both apps. To update, run `git pull --ff-only` and `bash install.sh` from the checkout. To roll back, move ~/Applications/CodexVoice.app to Trash, restore previous.bundle from the desired backup as CodexVoice.app if present, and restore settings_store.json and the original hook files from that backup. Remove installed hooks/transcription, hooks/cleanup.pl and hooks/words.tsv only when they had no predecessor and you no longer need them. Keep personal dictionary edits. Remove unused models in Handy. Uninstall Handy or Ghostty separately only if wanted.
+Quit both apps. To update, run `git pull --ff-only` and `bash install.sh` from the checkout. To roll back, move ~/Applications/CodexVoice.app to Trash, restore previous.bundle from the desired backup as CodexVoice.app if present, and restore settings_store.json and the original hook files from that backup. Remove installed hooks/transcription, hooks/cleanup.pl, hooks/speech_guard.py, hooks/voice-preview, hooks/voice-final, hooks/keep-fillers and hooks/words.tsv only when they had no predecessor and you no longer need them. Keep personal dictionary edits. Remove unused models in Handy. Uninstall Handy or Ghostty separately only if wanted.
 
 ## Models
 

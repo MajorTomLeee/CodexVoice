@@ -1,6 +1,12 @@
 #!/usr/bin/python3
 import subprocess as sp, sys, os, json, re, hashlib, unicodedata, wave, array, math
 from pathlib import Path
+import tempfile
+
+try:
+    from speech_guard import suspicious, missing_prefix, selected
+except ImportError:
+    from hooks.speech_guard import suspicious, missing_prefix, selected
 
 
 def call(args, timeout=4, inp=None):
@@ -80,22 +86,52 @@ def transcribe(path):
             < 18
         ):
             raise ValueError()
-    model = "handy-computer/Qwen3-ASR-0.6B-gguf/Qwen3-ASR-0.6B-Q8_0.gguf"
-    d = json.loads(
-        call(
-            [
-                "/Applications/Handy.app/Contents/MacOS/handy",
-                "--transcribe-file",
-                path,
-                "--model",
-                model,
-                "--json",
-            ],
-            45,
-        )
+    model = selected(
+        "final", "handy-computer/Qwen3-ASR-0.6B-gguf/Qwen3-ASR-0.6B-Q8_0.gguf"
     )
-    if d["model"] != model or abs(d["audio_secs"] - len(raw) / 32000) > 0.12:
-        raise ValueError()
+
+    def decode(pad):
+        with tempfile.NamedTemporaryFile(suffix=".wav") as tmp:
+            with wave.open(tmp.name, "wb") as dst:
+                dst.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+                dst.writeframes(bytes(32 * pad) + raw + bytes(3200))
+            d = json.loads(
+                call(
+                    [
+                        "/Applications/Handy.app/Contents/MacOS/handy",
+                        "--transcribe-file",
+                        tmp.name,
+                        "--model",
+                        model,
+                        "--json",
+                    ],
+                    45,
+                )
+            )
+            if (
+                d["model"] != model
+                or abs(d["audio_secs"] - len(raw) / 32000 - pad / 1000 - 0.1) > 0.12
+            ):
+                raise ValueError()
+            return d["text"].strip()
+
+    draft = sys.stdin.read() if not sys.stdin.isatty() else ""
+    words = []
+    try:
+        words = json.loads(
+            (
+                Path.home()
+                / "Library/Application Support/com.pais.handy/settings_store.json"
+            ).read_text()
+        )["settings"]["custom_words"]
+    except (OSError, KeyError, ValueError):
+        pass
+    out = decode(280)
+    if not out or suspicious(out, words) or missing_prefix(draft, out):
+        retry = decode(600)
+        if not retry or suspicious(retry, words) or missing_prefix(draft, retry):
+            raise ValueError("Uncertain transcript")
+        out = retry
     s = call(
         [
             str(
@@ -104,11 +140,12 @@ def transcribe(path):
             )
         ],
         2,
-        d["text"].encode(),
+        out.encode(),
     )
     s = " ".join(s.split())
     if (
         not s
+        or suspicious(s, words)
         or len(s) > 12000
         or s.startswith(("/", "!", "$"))
         or any(unicodedata.category(c) == "Cc" for c in s)
@@ -122,7 +159,10 @@ if __name__ == "__main__":
         if sys.argv[1] == "session":
             print(session(sys.stdin.read()))
         elif sys.argv[1] == "preview":
-            model = "handy-computer/SenseVoiceSmall-gguf/SenseVoiceSmall-Q8_0.gguf"
+            model = selected(
+                "preview",
+                "handy-computer/SenseVoiceSmall-gguf/SenseVoiceSmall-Q8_0.gguf",
+            )
             data = json.loads(
                 call(
                     [

@@ -1,24 +1,45 @@
 # CodexVoice
 
-**Dictate a coding task in one Ghostty pane, release right Option, and move on to another pane.** CodexVoice transcribes on your Mac and targets the Codex CLI session you were using when you released the key.
+**Speak once. See the draft as you talk. Choose whether to review it or send it.**
 
-[简体中文](docs/zh-CN.md) · [日本語](docs/ja.md) · [Install and troubleshoot](docs/setup.md) · [Instructions for coding agents](AGENTS.md)
+Open-source voice input for macOS, built on [Handy](https://github.com/cjpais/Handy). Dictate into desktop clients, browsers, editors and terminals. In **Ghostty + Codex CLI**, release the key and switch panes while your Mac finishes the prompt.
 
-Early release for Apple Silicon macOS. Independent community project. The menu and caption settings follow your Mac's language (English, Simplified Chinese, Japanese).
+[简体中文](docs/zh-CN.md) · [日本語](docs/ja.md) · [Installation & privacy](docs/setup.md) · [AI agent setup](AGENTS.md)
 
-## Why use it?
+## Two keys, two ways to finish
 
-Imagine explaining a layout fix in pane A, then switching to review a diff in pane B. A dictation app that pastes into the focused window when transcription finishes could put your prompt over the diff. **Right Option remembers pane A**. A different shortcut lets you review sensitive instructions first.
+| Hold one key | What happens when you let go |
+| --- | --- |
+| **Right ⌘ · Type** | Handy pastes into the focused input. Review the text, edit it and press Return yourself. Keep focus there until the text arrives. |
+| **Right ⌥ · Send to Codex** | In a matched Ghostty Codex session, capture the pane on release and submit there after transcription. Switch to another task immediately. Elsewhere, try foreground text insertion only. |
 
-| Hold | While speaking | On release |
+**Example** — Dictate a layout fix in pane A, release right Option, and review the diff in pane B. The prompt is addressed to A. If the original session can't be verified, check the microphone menu for **Copy last transcript**. Use right Command for sensitive instructions and review any draft before sending.
+
+## A small model for feedback. A second model for the final words.
+
+A fast draft tells you whether the mic caught “change the login page”. After release, the final model hears the entire clip, including “leave the backend alone”. It's a fresh speech recognition pass, so wording can change. No language-model rewriting service is required.
+
+| Stage | Recommended defaults | Change it |
 | --- | --- | --- |
-| Right ⌘ Command | Handy shows a streaming draft | Handy pastes into the focused field after local review. Stay there, check it, press Return yourself. |
-| Right ⌥ Option | Draggable captions in Ghostty | Captures the pane, transcribes the full recording and attempts to submit to that Codex session. You can switch away. |
+| Live captions | SenseVoice Small (~241 MiB) for right ⌥, refreshed over the last 12 seconds. Native Nemotron streaming for right ⌘. | Microphone → **Models & fillers** → Right ⌥ captions. For right ⌘, use Handy. |
+| Final transcription | Qwen3-ASR 0.6B (~811 MiB) on the full recording. Try 1.7B for another accuracy/latency trade-off. | **Final pass** applies to both keys. |
+| Your wording | Optional Chinese filler and repeat removal, spoken restarts and editable spelling rules. | Toggle cleanup, or begin with “保留原文” to keep model output for that recording. |
 
-- **Separate speed from accuracy.** Right Option refreshes a rolling draft of the last 12 seconds with SenseVoice. Qwen3-ASR 0.6B takes a second pass over the entire recording after release. Longer recordings take longer to finalize.
-- **Speak corrections.** In Chinese, try “改首页，这句重来，改登录页，不改后端。” The cleanup rule keeps “改登录页，不改后端。” Use “保留原文” at the start to skip cleanup. The supplied dictionary fixes recurring names such as “Clowcode” → “Claude Code”.
-- **Readable captions.** Drag anywhere, resize text from 16 to 32 pt, choose 1–4 lines and tune opacity. Settings apply to right Option. Handy controls its own overlay.
-- **Local audio processing.** No transcription API key. Once submitted, text goes to your configured coding service as usual. See [data handling](docs/setup.md#privacy).
+**Bring your own models.** Download compatible speech recognition models in Handy, choose **Reload Handy models**, then pair the ones you like. The menu uses Handy's installed catalog. Only models supported by Handy's file transcription engine work for the final pass. Live support and languages vary. Longer recordings take longer to finalize.
+
+## Where it works
+
+- **Desktop & web** — Try Codex, ChatGPT, Claude or a browser chat composer. Right ⌘ works wherever Handy can paste. Right ⌥ offers a large draggable caption window and attempts text-only insertion in accessible foreground fields.
+- **Editors & terminals** — Use the same dictation in Cursor, VS Code, Claude Code, Terminal or iTerm2. Stay in the original input. Custom controls vary, and some require right ⌘ or copying the result. These are target workflows, not a certification of every app.
+- **Background send** — Currently limited to matching Codex CLI sessions in Ghostty. No automatic Return in other clients. The app cannot inspect existing drafts or reliably identify every dialog.
+
+## Made for spoken instructions
+
+- **Correct yourself out loud.** “改首页，这句重来，改登录页” becomes “改登录页” when the restart phrase is recognized. Chinese editing commands depend on punctuation. The interface follows macOS in English, Simplified Chinese or Japanese.
+- **Keep or clean up your speech.** Keep hesitations for quotes, or clean common Chinese fillers and repeated words. Fix recurring names in a local tab-separated dictionary.
+- **Read at a glance.** Drag the right ⌥ panel, choose 16–32 pt text, 1–4 lines and background opacity.
+- **Catch suspicious results.** Right ⌥ retries a likely missing opening or vocabulary loop with different silence padding. Persistent suspect results are withheld. These checks are heuristic.
+- **Local speech recognition.** No transcription API key. Text submitted to a coding assistant still goes to its configured service. [How audio, clipboard and session data are handled](docs/setup.md#privacy).
 
 ## Install with a coding assistant
 
@@ -38,7 +59,7 @@ cd CodexVoice
 bash install.sh
 ```
 
-Complete Handy onboarding if prompted and quit Handy when the installer asks. Open the microphone menu → **Check permissions**. Give Handy microphone and Accessibility access. Allow CodexVoice to use the microphone and control Ghostty. Install and sign in to Codex CLI separately.
+Complete Handy onboarding if prompted and quit Handy when the installer asks. Open the microphone menu → **Check permissions**. Grant both apps microphone and Accessibility access. Allow CodexVoice to use the microphone and control Ghostty. Install and sign in to Codex CLI separately.
 
 **First test** — Open an empty text document and hold right Command. For right Option, use an established, idle Codex conversation with an empty composer. Wait for its title to reflect the first prompt. Hold the key until the mic appears, dictate a harmless greeting, then release. Esc cancels recording.
 

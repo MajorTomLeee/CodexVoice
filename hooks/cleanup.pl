@@ -5,6 +5,7 @@ use utf8;
 use open qw(:std :encoding(UTF-8));
 (my $path = $0) =~ s{/[^/]+$}{/words.tsv};
 open my $rules, '<', $path or die $!;
+(my $flag = $path) =~ s{words.tsv$}{keep-fillers};
 my $text = do {local $/; <STDIN>} // '';
 
 # Per-utterance voice controls. Raw bypasses all local edits.
@@ -20,8 +21,10 @@ while ($text =~ /(?:$restart)$sep(?=[\p{L}\p{N}])/g) {
     $text = $left.$right;
     pos($text)=length($left);
 }
+unless (-f $flag) {
 $text =~ s/(^|[，,。！？!?、]\s*)(?:呃+|嗯+|额嗯)(?:[，,、]\s*|\s+)(?=\S)/$1/g;
 $text =~ s/(^|[，,。！？!?、]\s*)(我|你|他|我们|这个|然后)(?:[，,]?\s*\2)+(?=[\p{Han}a-zA-Z])/$1$2/g;
+}
 $text =~ s/在\s*GitHub\s*上\s*Page\s+Actions(?![a-zA-Z])/在 GitHub 上配置 Actions/ig;
 while (<$rules>) {
     chomp;
