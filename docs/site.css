@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+:root{font:17px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#161729;background:#f5f4ee;--purple:#5441ca}
+body{max-width:1240px;padding:0 5%;margin:auto}
+header,nav,.actions,footer,.bar,.demoControls{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header{height:88px;border-bottom:1px solid #d9d8cf}
+header strong{font-size:24px;letter-spacing:-1px}.logo{font:19px monospace;letter-spacing:-3px;color:var(--purple);margin-right:8px}
+a{color:inherit;text-decoration:none;font-weight:600}a:hover{text-decoration:underline}nav,footer{font-size:14px}nav [aria-current]{color:var(--purple);text-decoration:underline}
+.hero{display:grid;grid-template-columns:1fr 1.1fr;gap:5%;align-items:center;padding:82px 0}
+small,.bar,.address{font:600 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.05em}
+.hero>div>small{color:var(--purple)}
+h1{font-size:clamp(42px,4.8vw,68px);letter-spacing:-.055em;line-height:1.11;margin:22px 0;white-space:pre-line}
+h1 span{color:var(--purple)}p{color:#49495c;margin:0 0 27px;max-width:67ch}
+.actions{justify-content:flex-start;gap:25px}button,.primary{font:inherit;font-weight:600;cursor:pointer;border:none;border-radius:12px;padding:13px 20px}
+.primary{background:var(--purple);color:white}.primary:hover{background:#4631b7;text-decoration:none}
+.address{display:none}.demo{padding:20px;border-radius:23px;background:#17172a;color:#f7f6ff;box-shadow:0 22px 50px #27204c26;min-width:0}
+.bar{font-size:12px;color:#c3bfd5;margin:0 3px 18px}.bar span{color:#a69cd3;letter-spacing:1px}.bar b{color:#ddd4ff}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:9px}.panes>div{padding:15px;border:1px solid #47465b;border-radius:12px;min-height:208px;background:#212136;overflow-wrap:anywhere}
+.panes .focus{border-color:#baaeff;background:#2f2b50}
+.panes small{color:#c4b6ff}.code,#prompt{font:15px/1.6 Menlo,monospace;margin-top:19px}.code i,em,.caption b{color:#74edc0;font-style:normal}em{display:block;font-size:13px;margin-top:10px}
+.caption{margin:-29px 12px 18px;position:relative;background:#090b12;border:1px solid #454952;border-radius:15px;padding:11px 18px 15px;box-shadow:0 9px 20px #0003}
+.caption b{font-size:14px}#spoken{font-size:19px;font-weight:550;margin-top:4px;min-height:1.6em}#wave{float:right;display:flex;gap:3px;align-items:center;height:26px}#wave i{width:3px;background:#74edc0;border-radius:2px}
+.demoControls{gap:10px}.demoControls button{flex:1;padding:10px 3px;color:#e9e6fc;background:#38364f;font-size:15px}.demoControls button[aria-pressed=true]{background:#c6bbff;color:#211b42}
+.demoControls button:hover{box-shadow:inset 0 0 0 1px white}#status{font-size:14px;text-align:center;color:#ccc8df;margin-top:14px;min-height:3.2em}
+.below,footer{border-top:1px solid #d9d8cf;padding:45px 0}h2{font-size:32px;line-height:1.25;letter-spacing:-.03em;margin:0 0 27px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:5%}.features strong{font-size:20px}.features p{margin:12px 0 0;font-size:16px}
+blockquote{margin:18px 0 26px;background:#e8e5fb;padding:22px;border-radius:13px;overflow-wrap:anywhere}
+@media(max-width:880px){.hero,.features{grid-template-columns:1fr;gap:30px}.hero{padding:40px 0}.demo{max-width:550px}.features p{margin-top:4px}}
+@media(max-width:520px){header{height:70px}header strong{font-size:19px}.logo{font-size:15px}nav,footer{gap:9px;font-size:12px}h1{font-size:clamp(32px,9vw,44px)}.demo{padding:12px}.panes>div{padding:10px;min-height:210px}.caption{margin:-23px 3px 15px;padding:10px}.demoControls button,.code,#prompt{font-size:13px}#spoken{font-size:16px}.actions{gap:15px;font-size:15px}.primary{padding:12px 15px}body{padding:0 4%}h2{font-size:26px}#wave{gap:2px}}
+.poster nav,.poster .actions,.poster .below,.poster footer{display:none}
+.poster .address{display:block;letter-spacing:0;color:var(--purple);font-size:17px}
+.poster .hero{padding:54px 0}.poster #status{min-height:0}
+@media(max-width:880px){.poster .hero{padding:24px 0;gap:22px}.poster h1{font-size:52px;margin:14px 0}.poster header{height:70px}.poster p{margin-bottom:10px}.poster .demo{max-width:none}.poster .address{font-size:18px}}
+.qr{display:none}.poster .qr{display:block;width:76px;height:76px;border:4px solid white}
+.poster header{height:98px}.poster .hero{padding:40px 0}
+.poster .demoControls button{pointer-events:none}
+@media(max-width:880px){.poster .hero{padding:24px 0}}

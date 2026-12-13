@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CodexVoice — Local voice typing for macOS and Codex CLI</title>
+<meta name="description" content="Speak in one Ghostty pane and keep working in another. Local macOS dictation with live captions, SenseVoice and Qwen3-ASR. Built on Handy.">
+<meta property="og:title" content="CodexVoice · 说完就切屏，指令发回原分屏">
+<meta property="og:description" content="Mac 本地语音输入。右 Option 听写，右 Command 给 Ghostty 中的 Codex CLI 发指令。">
+<meta property="og:image" content="https://majortomleee.github.io/CodexVoice/share-zh.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><strong><span class="logo" aria-hidden="true">▂▆█▄▂</span> CodexVoice</strong><nav><a href="?lang=zh">中文</a><a href="?lang=en">EN</a><a href="?lang=ja">日本語</a></nav><img class="qr" alt="GitHub" src="repo.svg"></header>
+<main>
+<section class="hero">
+<div>
+<small>APPLE SILICON · macOS 14+ · MIT</small>
+<h1 id="headline"></h1>
+<p id="intro"></p>
+<div class="actions"><a class="primary" href="#install" id="setup"></a><a href="https://github.com/MajorTomLeee/CodexVoice">GitHub ↗</a></div>
+<div class="address">github.com/MajorTomLeee/CodexVoice</div>
+</div>
+<div class="demo">
+<div class="bar"><span>● ● ●</span> Ghostty <b>CODEX CLI</b></div>
+<div class="panes">
+<div id="paneA"><small>A &nbsp; ~/web</small><div id="prompt"></div><em id="result"></em></div>
+<div id="paneB"><small>B &nbsp; ~/api</small><div class="code">$ git diff<br><i>+ retry: 3</i><br>- retry: 1<br>$ ▮</div></div>
+</div>
+<div class="caption"><b id="mode"></b><span id="wave" aria-hidden="true"></span><div id="spoken"></div></div>
+<div class="demoControls"><button id="type"></button><button id="send"></button></div>
+<div id="status" role="status"></div>
+</div>
+</section>
+<section class="below"><h2 id="why"></h2><div class="features" id="features"></div></section>
+<section id="install" class="below"><h2 id="installTitle"></h2><p id="requirements"></p>
+<blockquote id="instructions"></blockquote>
+<div class="actions"><button class="primary" id="copy"></button><a id="docs"></a></div>
+</section>
+</main>
+<footer><a href="https://github.com/cjpais/Handy">Built on Handy ↗</a><a href="https://github.com/MajorTomLeee/CodexVoice/blob/main/docs/setup.md#privacy">Privacy ↗</a><a href="https://github.com/MajorTomLeee/CodexVoice/issues">Feedback ↗</a></footer>
+<noscript><a href="https://github.com/MajorTomLeee/CodexVoice">Read the setup guide on GitHub</a></noscript>
+<script src="site.js"></script>
+</body>
+</html>
