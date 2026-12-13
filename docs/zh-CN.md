@@ -4,6 +4,10 @@
 
 [English](../README.md) · [日本語](ja.md) · [安装细节与卸载](setup.md)
 
+[**点这里试试听写与直发**](https://majortomleee.github.io/CodexVoice/?lang=zh) · [复制 AI 安装提示词](https://majortomleee.github.io/CodexVoice/?lang=zh#install) · [分享图与文案](share.md)
+
+[![分屏直发示意图，A 分屏说需求，B 分屏看代码](share-zh.png)](https://majortomleee.github.io/CodexVoice/?lang=zh)
+
 ## 两个键，两种工作方式
 
 | 按住说话 | 松手之后 |

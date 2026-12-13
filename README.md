@@ -1,10 +1,14 @@
 # CodexVoice
 
-**Speak once. See the draft as you talk. Choose whether to review it or send it.**
+**Speak a task in pane A. Review the diff in B while your Mac transcribes.**
 
 Open-source voice input for macOS, built on [Handy](https://github.com/cjpais/Handy). Dictate into desktop clients, browsers, editors and terminals. In **Ghostty + Codex CLI**, release the key and switch panes while your Mac finishes the prompt.
 
 [简体中文](docs/zh-CN.md) · [日本語](docs/ja.md) · [Installation & privacy](docs/setup.md) · [AI agent setup](AGENTS.md)
+
+[**Try the interactive demo**](https://majortomleee.github.io/CodexVoice/?lang=en) · [中文演示](https://majortomleee.github.io/CodexVoice/?lang=zh) · [Copy an install prompt](https://majortomleee.github.io/CodexVoice/?lang=en#install) · [Share cards](docs/share.md)
+
+[![CodexVoice demo illustration — dictate in Ghostty pane A and keep working in B](docs/share-en.png)](https://majortomleee.github.io/CodexVoice/?lang=en)
 
 ## Two keys, two ways to finish
 

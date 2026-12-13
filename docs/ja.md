@@ -4,6 +4,8 @@
 
 [Handy](https://github.com/cjpais/Handy) を使った Mac 向けのローカル音声入力です。デスクトップアプリ、ブラウザ、エディタ、ターミナルで使えます。
 
+[**入力と送信のデモ**](https://majortomleee.github.io/CodexVoice/?lang=ja) · [インストール用の指示をコピー](https://majortomleee.github.io/CodexVoice/?lang=ja#install) · [共有素材](share.md)
+
 | 長押し | 離した後 |
 | --- | --- |
 | **右 ⌥ · 入力のみ** | CodexVoice が入力欄に貼り付けます。内容を確認してから自分で Return を押します。 |
